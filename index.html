@@ -1112,7 +1112,7 @@ function chatView(){
   }
   h+='<div class="card" style="display:flex;flex-direction:column;padding-bottom:0">';
   h+='<div class="t" style="margin-bottom:8px">💬 غرفة الدردشة</div>';
-  h+='<div id="chatBox" style="flex:1;overflow-y:auto;min-height:300px;max-height:60vh;padding:8px;background:var(--bg);border-radius:8px;border:1px solid var(--bd)">';
+  h+='<div id="chatBox" style="flex:1;overflow-y:auto;min-height:420px;max-height:75vh;padding:8px;background:var(--bg);border-radius:8px;border:1px solid var(--bd)">';
   if(!S.chatMsgs.length)h+='<div class="empty">لا توجد رسائل بعد. ابدأ المحادثة!</div>';
   var canDel=REAL==="dev"||REAL==="head"||REAL==="rep";
   S.chatMsgs.forEach(function(m){
@@ -1124,7 +1124,7 @@ function chatView(){
     h+='<div style="font-size:12px;font-weight:700;color:'+(isMine?"rgba(255,255,255,.8)":roleClr)+'">'+esc(m.name||"مجهول")+' · '+roleLab+'</div>';
     h+=esc(m.text);
     h+='<div style="font-size:10px;opacity:.6;margin-top:3px">'+(m.ts?new Date(m.ts).toLocaleTimeString("ar",{hour:"2-digit",minute:"2-digit"}):"")+'</div>';
-    if(canDel||isMine)h+='<button onclick="delChatMsg(\''+m.id+'\')" style="position:absolute;top:4px;left:4px;background:none;border:none;cursor:pointer;font-size:14px;opacity:.5;padding:2px" title="حذف">🗑️</button>';
+    if(canDel)h+='<button onclick="delChatMsg(\''+m.id+'\')" style="position:absolute;top:4px;left:4px;background:none;border:none;cursor:pointer;font-size:14px;opacity:.5;padding:2px" title="حذف">🗑️</button>';
     h+='</div></div>';
   });
   h+='</div>';
