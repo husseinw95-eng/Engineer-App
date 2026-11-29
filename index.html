@@ -1102,7 +1102,7 @@ function chatView(){
   h+='</div>';
   if(MYUID){
     h+='<div style="display:flex;gap:6px;margin-top:8px">';
-    h+='<input id="chatInput" class="full" style="flex:1;margin:0" placeholder="اكتب رسالة..." value="'+esc(S.chatText)+'">';
+    h+='<input type="text" id="chatInput" class="full" style="flex:1;margin:0;min-height:44px;font-size:16px;padding:8px 12px;border:2px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx)" placeholder="اكتب رسالة..." value="'+esc(S.chatText)+'">';
     h+='<button class="go" id="sendChat" style="margin:0;white-space:nowrap">إرسال</button>';
     h+='</div>';
   }else{
