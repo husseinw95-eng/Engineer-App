@@ -303,8 +303,8 @@ function repForm(){
   return'<div class="t" style="margin:10px 0 6px">طلب «ممثل كروب»</div>'+(q&&q.status==="rejected"?'<div class="alert">رُفض طلبك السابق. يمكنك إرسال طلب جديد.</div>':'')+'<form class="add" data-f="rep"><input class="full" name="name" placeholder="الاسم الكامل" value="'+esc(v.name)+'" required><select name="dept" class="full" required><option value="">اختر قسمك</option>'+deptGroups(v.dept)+'</select><select name="stage" class="full" required><option value="">اختر مرحلتك</option>'+opts(STAGES,v.stage)+'</select><select name="grp" class="full" required><option value="">اختر كروبك</option>'+opts(groupsOf(v.stage),v.grp)+'</select><button class="go full">إرسال الطلب</button></form>';
 }
 function acctCard(cu){
-  var lab={dev:"مطوّر",prof:"أستاذ",head:"رئيس قسم / عميد",rep:"ممثل كروب",student:"حساب بدون صلاحيات"}[REAL]||"";
-  return'<div class="card"><div class="t">'+esc(MYNAME||cu.email||"")+'</div><div class="m">'+esc(cu.email||"")+' · '+lab+'</div>'+(REAL==="student"?repForm():"")+'<button class="go full" data-lo="1" style="margin-top:10px;background:'+(S.pend==="lo"?"#ef4444":"var(--mu)")+'">'+(S.pend==="lo"?"تأكيد تسجيل الخروج؟":"تسجيل الخروج")+'</button></div>';
+  var lab={dev:"مطوّر",prof:"أستاذ",head:"رئيس قسم / عميد",rep:"ممثل كروب",student:"طالب"}[REAL]||"";
+  return'<div class="card"><div class="t">'+esc(MYNAME||cu.email||"")+'</div><div class="m">'+esc(cu.email||"")+' · '+lab+'</div><button class="go full" data-lo="1" style="margin-top:10px;background:'+(S.pend==="lo"?"#ef4444":"var(--mu)")+'">'+(S.pend==="lo"?"تأكيد تسجيل الخروج؟":"تسجيل الخروج")+'</button></div>';
 }
 function loginCard(){
   var u=S.upd?'<div class="alert">🔄 يتوفر إصدار جديد من التطبيق. <a href="'+esc(S.upd.url||"#")+'">تحديث الآن</a></div>':"";
