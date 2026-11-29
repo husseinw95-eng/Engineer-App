@@ -1115,6 +1115,7 @@ function sendChatMsg(){
   var inp=$("chatInput");if(!inp)return;
   var txt=inp.value.trim();if(!txt)return;
   if(!db||!MYUID){toast("سجل دخول أولاً");return}
+  if(!MYNAME){toast("لا يمكنك إرسال رسائل بدون اسم. تواصل مع الإدارة لإضافة اسمك");return}
   db.collection("chatMsgs").add({
     text:txt,uid:MYUID,name:MYNAME||"مجهول",role:REAL,ts:Date.now()
   }).then(function(){S.chatText="";render();setTimeout(function(){var box=$("chatBox");if(box)box.scrollTop=box.scrollHeight},100)}).catch(fail);
