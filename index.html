@@ -282,7 +282,7 @@ if(!window.firebase||!CF||CF.apiKey==="YOUR_API_KEY"){
   db.collection("grades").orderBy("ts","desc").limit(200).onSnapshot(function(q){S.grades=q.docs.map(function(z){var o=z.data();o.id=z.id;return o});render()},function(){S.grades=[]});
   db.collection("chatMsgs").orderBy("ts","desc").limit(100).onSnapshot(function(q){S.chatMsgs=q.docs.map(function(z){var o=z.data();o.id=z.id;return o}).reverse();render()},function(){S.chatMsgs=[]});
   if(MYUID)db.collection("chatApprovals").doc(MYUID).onSnapshot(function(d){S.chatApproval=d.exists?d.data():null;render()},function(){});
-  if(REAL==="dev"||REAL==="head")db.collection("chatApprovals").where("status","==","pending").onSnapshot(function(q){S.chatReqs=q.docs.map(function(z){var o=z.data();o.id=z.id;return o});render()},function(){S.chatReqs=[]});
+  if(REAL==="dev"||REAL==="head")db.collection("chatApprovals").onSnapshot(function(q){S.chatReqs=q.docs.map(function(z){var o=z.data();o.id=z.id;return o}).filter(function(r){return r.status==="pending"});render()},function(err){console.log("chatApprovals error",err);S.chatReqs=[]});
   db.collection("meta").doc("app").onSnapshot(function(d){var x=d.data()||{};S.upd=(x.latest>APP_VERSION)?x:null;render()},function(){});
   auth.onAuthStateChanged(function(u){
     UNSUBS.forEach(function(f){try{f()}catch(e){}});UNSUBS=[];S.myReq=null;S.reqs=[];S.reps=[];S.allAdmins=[];S.students=[];S.adminPanel=false;REPINFO={};MYUID=u?u.uid:"";
