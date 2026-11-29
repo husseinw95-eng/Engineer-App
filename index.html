@@ -1110,15 +1110,17 @@ function chatView(){
   h+='<div class="t" style="margin-bottom:8px">💬 غرفة الدردشة</div>';
   h+='<div id="chatBox" style="flex:1;overflow-y:auto;min-height:300px;max-height:60vh;padding:8px;background:var(--bg);border-radius:8px;border:1px solid var(--bd)">';
   if(!S.chatMsgs.length)h+='<div class="empty">لا توجد رسائل بعد. ابدأ المحادثة!</div>';
+  var canDel=REAL==="dev"||REAL==="head"||REAL==="rep";
   S.chatMsgs.forEach(function(m){
     var isMine=m.uid===MYUID;
     var roleClr=m.role==="dev"?"#7c3aed":m.role==="prof"?"var(--pr)":m.role==="head"?"#059669":m.role==="rep"?"#b45309":"#6b7280";
     var roleLab=m.role==="dev"?"مطوّر":m.role==="prof"?"أستاذ":m.role==="head"?"عميد":m.role==="rep"?"ممثل":"طالب";
     h+='<div style="margin:8px 0;text-align:'+(isMine?"left":"right")+'">';
-    h+='<div style="display:inline-block;max-width:85%;padding:10px 14px;border-radius:14px;background:'+(isMine?"var(--pr)":"var(--bd)")+';color:'+(isMine?"#fff":"var(--tx)")+';font-size:15px;text-align:right">';
+    h+='<div style="display:inline-block;max-width:85%;padding:10px 14px;border-radius:14px;background:'+(isMine?"var(--pr)":"var(--bd)")+';color:'+(isMine?"#fff":"var(--tx)")+';font-size:15px;text-align:right;position:relative">';
     h+='<div style="font-size:12px;font-weight:700;color:'+(isMine?"rgba(255,255,255,.8)":roleClr)+'">'+esc(m.name||"مجهول")+' · '+roleLab+'</div>';
     h+=esc(m.text);
     h+='<div style="font-size:10px;opacity:.6;margin-top:3px">'+(m.ts?new Date(m.ts).toLocaleTimeString("ar",{hour:"2-digit",minute:"2-digit"}):"")+'</div>';
+    if(canDel||isMine)h+='<button onclick="delChatMsg(\''+m.id+'\')" style="position:absolute;top:4px;left:4px;background:none;border:none;cursor:pointer;font-size:14px;opacity:.5;padding:2px" title="حذف">🗑️</button>';
     h+='</div></div>';
   });
   h+='</div>';
@@ -1164,6 +1166,11 @@ function approveChat(uid,name){
 function rejectChat(uid){
   if(!db)return;
   db.collection("chatApprovals").doc(uid).delete().then(function(){toast("تم رفض الطلب");logActivity("chat_reject","رفض طلب دردشة")}).catch(fail);
+}
+function delChatMsg(id){
+  if(!db)return;
+  if(!confirm("حذف هذه الرسالة؟"))return;
+  db.collection("chatMsgs").doc(id).delete().then(function(){toast("تم حذف الرسالة")}).catch(fail);
 }
 function sendChatMsg(){
   var inp=$("chatInput");if(!inp)return;
