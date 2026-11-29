@@ -427,6 +427,7 @@ function examsView(){
   var all=S.exams.filter(match).sort(function(a,b){return(a.date+a.time)>(b.date+b.time)?1:-1});
   var cur=all.filter(function(e){return daysLeft(e)>=0}),old=all.filter(function(e){return daysLeft(e)<0}).reverse();
   h+=histTabs("exams",cur.length,old.length);
+  if(!S.hist.exams&&cur.length)h+='<div style="text-align:center;margin:6px 0"><button onclick="downloadExamSchedule()" style="display:inline-flex;align-items:center;gap:8px;padding:10px 22px;background:linear-gradient(135deg,#5b45d6,#3b2aa5);color:#fff;border:none;border-radius:12px;font:inherit;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 4px 12px rgba(91,69,214,.3)">📥 تنزيل جدول الامتحانات كصورة</button></div>';
   var l=S.hist.exams?old:cur;
   if(!l.length)return h+'<div class="empty">'+(S.hist.exams?"لا يوجد سجل امتحانات سابقة.":"لا توجد امتحانات قادمة.")+'</div>';
   l.forEach(function(e){
@@ -436,6 +437,40 @@ function examsView(){
     h+='<div class="card"><div class="row"><div><div class="t">'+esc(e.course)+(e.kind?" · "+esc(e.kind):"")+tg(e)+'</div><div class="m">'+fmtDate(e.date)+" · "+esc(e.time)+(e.room?" · قاعة "+esc(e.room):"")+(e.by?" · "+esc(e.by):"")+'</div>'+cdHtml+'</div><div style="text-align:left"><span class="pill"'+(d>=0&&d<=3?' style="background:var(--wb);color:var(--wa)"':"")+'>'+tag+'</span>'+acts("exams",e.id)+'</div></div></div>';
   });
   return h;
+}
+function downloadExamSchedule(){
+  var exams=S.exams.filter(match).filter(function(e){return daysLeft(e)>=0}).sort(function(a,b){return(a.date+a.time)>(b.date+b.time)?1:-1});
+  if(!exams.length){toast("لا توجد امتحانات قادمة");return}
+  toast("⏳ جاري إنشاء الصورة...");
+  var cv=document.createElement("canvas"),cx=cv.getContext("2d");
+  var W=1000,rh=52,hdr=110;
+  var H=hdr+rh*(exams.length+1)+60;
+  cv.width=W;cv.height=H;
+  cx.fillStyle="#fff";cx.fillRect(0,0,W,H);
+  cx.textAlign="center";
+  cx.fillStyle="#14235a";cx.font="bold 28px system-ui,Arial";
+  cx.fillText("جدول الامتحانات القادمة",W/2,42);
+  cx.fillStyle="#69728a";cx.font="15px system-ui,Arial";
+  cx.fillText("جامعتي — "+new Date().toLocaleDateString("ar",{year:"numeric",month:"long",day:"numeric"}),W/2,70);
+  cx.fillStyle="#2f5bea";cx.font="13px system-ui,Arial";
+  var stg=ME.stage?"المرحلة "+ME.stage+(ME.grp?" · "+ME.grp:""):"";
+  if(stg)cx.fillText(stg,W/2,92);
+  var y=hdr;
+  cx.fillStyle="#2f5bea";cx.fillRect(30,y,W-60,rh);
+  cx.fillStyle="#fff";cx.font="bold 16px system-ui,Arial";
+  var c1=870,c2=660,c3=490,c4=320,c5=150;
+  cx.fillText("المادة",c1,y+34);cx.fillText("التاريخ",c2,y+34);cx.fillText("الوقت",c3,y+34);cx.fillText("القاعة",c4,y+34);cx.fillText("النوع",c5,y+34);
+  exams.forEach(function(e,i){
+    y+=rh;cx.fillStyle=i%2===0?"#eef1f8":"#fff";cx.fillRect(30,y,W-60,rh);
+    cx.fillStyle="#1d2433";cx.font="15px system-ui,Arial";
+    cx.fillText(e.course||"—",c1,y+34);cx.fillText(e.date||"—",c2,y+34);cx.fillText(e.time||"—",c3,y+34);cx.fillText(e.room||"—",c4,y+34);cx.fillText(e.kind||"—",c5,y+34);
+    var dl=daysLeft(e);
+    if(dl>=0&&dl<=3){cx.fillStyle=dl<=1?"#dc2626":"#f59e0b";cx.font="bold 12px system-ui,Arial";cx.fillText(dl===0?"اليوم!":dl===1?"غدًا":"بعد "+dl+" أيام",60,y+34)}
+  });
+  cx.strokeStyle="#d0d5e0";cx.lineWidth=1;cx.strokeRect(30,hdr,W-60,rh*(exams.length+1));
+  cx.fillStyle="#b0b8cc";cx.font="12px system-ui,Arial";cx.fillText("تم الإنشاء عبر تطبيق جامعتي",W/2,H-18);
+  var a=document.createElement("a");a.download="جدول_الامتحانات.png";a.href=cv.toDataURL("image/png");document.body.appendChild(a);a.click();document.body.removeChild(a);
+  toast("✅ تم تنزيل جدول الامتحانات كصورة");
 }
 function countViews(){
   if(!db||!(REAL==="student"||REAL==="rep"))return;
@@ -1227,7 +1262,7 @@ function render(){
   var h=loginCard();
   if(S.view==="head")edAlert='<div class="alert" style="background:var(--pr2);color:var(--pr)">رئيس القسم / العميد: يمكنك تعديل الامتحانات والتبليغات وقوائم الطلاب.</div>';
   if(S.view==="rep")edAlert='<div class="alert" style="background:var(--pr2);color:var(--pr)">ممثل كروب: يمكنك نشر تبليغات لكروبك وحذفها.</div>';
-  if(S.tab==="home")h+=previewBar()+edAlert+(S.role==="student"?welcomeCard()+meBar()+installCard()+notifCard()+nearBanner()+examCountdown():"")+searchBar()+homeTiles()+adminPanel();
+  if(S.tab==="home")h+=previewBar()+edAlert+(S.role==="student"?welcomeCard()+meBar()+installCard()+notifCard():"")+nearBanner()+examCountdown()+searchBar()+homeTiles()+adminPanel();
   else{var inner=S.tab==="sched"?schedView():S.tab==="today"?todayView():S.tab==="exams"?examsView():S.tab==="lec"?lecturesView():S.tab==="cal"?calendarView():S.tab==="assign"?assignmentsView():S.tab==="grade"?gradesView():S.tab==="chat"?chatView():S.tab==="students"?studentsView():S.tab==="att"?attendanceView():S.tab==="stats"?statsView():S.tab==="log"?actLogView():notesView();
   h+=secHead(S.tab)+edAlert+(S.role==="student"||S.tab==="students"||S.tab==="att"||S.tab==="stats"||S.tab==="log"?"":filterBar())+'<div class="page-enter">'+inner+'</div>';}
   $("view").innerHTML=h;
