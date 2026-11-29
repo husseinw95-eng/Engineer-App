@@ -20,7 +20,12 @@ service cloud.firestore {
 
     match /courses/{id} { allow read: if true; allow write: if canCourses(); }
 
-    match /exams/{id} { allow read: if true; allow write: if isStaff(); }
+    match /exams/{id} {
+      allow read: if true;
+      allow create: if isStaff() || isRep();
+      allow update: if isStaff() || (isRep() && resource.data.uid == request.auth.uid);
+      allow delete: if isDev() || isHead() || (isStaff() && resource.data.uid == request.auth.uid) || (isRep() && resource.data.uid == request.auth.uid);
+    }
 
     // التبليغات تبقى محفوظة: الحذف علامة deleted، والحذف النهائي للمطوّر فقط
     match /notes/{id} {
@@ -34,6 +39,13 @@ service cloud.firestore {
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deleted', 'deletedBy', 'deletedAt']))
         || viewBump();
       allow delete: if isDev();
+
+      // أجزاء مرفقات التبليغات الكبيرة (chunks)
+      match /chunks/{chunkId} {
+        allow read: if true;
+        allow create: if canNotes() || isRep();
+        allow delete: if request.auth != null;
+      }
     }
 
     // قوائم الطلاب: المطوّر والعميد يتحكمون بالكل، الأستاذ يرى فقط، الممثل لا يرى
@@ -78,6 +90,13 @@ service cloud.firestore {
       allow create: if isStaff() || isRep();
       allow update: if isStaff() || (isRep() && resource.data.uid == request.auth.uid);
       allow delete: if isDev() || isHead() || (isStaff() && resource.data.uid == request.auth.uid) || (isRep() && resource.data.uid == request.auth.uid);
+
+      // أجزاء المحاضرات الكبيرة (chunks)
+      match /chunks/{chunkId} {
+        allow read: if true;
+        allow create: if isStaff() || isRep();
+        allow delete: if request.auth != null;
+      }
     }
 
     // التقويم الأكاديمي
@@ -105,7 +124,15 @@ service cloud.firestore {
     match /chatMsgs/{id} {
       allow read: if request.auth != null;
       allow create: if request.auth != null && request.resource.data.uid == request.auth.uid;
-      allow delete: if isDev();
+      allow delete: if isDev() || isHead() || isRep() || (request.auth != null && resource.data.uid == request.auth.uid);
+    }
+
+    // موافقات الدردشة: الطالب يرسل طلب، المطور والعميد يوافقون
+    match /chatApprovals/{uid} {
+      allow read: if request.auth != null && (request.auth.uid == uid || isDev() || isHead());
+      allow create: if request.auth != null && request.auth.uid == uid && request.resource.data.status == 'pending';
+      allow update: if isDev() || isHead();
+      allow delete: if isDev() || isHead();
     }
 
     match /repRequests/{uid} {
