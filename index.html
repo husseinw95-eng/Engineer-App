@@ -202,7 +202,7 @@ function unread(){var r=readSet();return S.notes.filter(match).filter(function(n
 var SEED={courses:[],exams:[],notes:[]};
 try{SEED=JSON.parse($("data").textContent)}catch(e){}
 var APP_VERSION=1,REAL="student",MYNAME="",MYUID="",REPINFO={},UNSUBS=[],PT=null,db=null,auth=null;
-S.reqs=[];S.reps=[];S.allAdmins=[];S.myReq=null;S.pend=null;S.rr=null;S.students=[];S.adminPanel=false;S.addAdmOpen=false;S.addRepOpen=false;S.signupMode=false;S.searchQ="";S.stdQ="";S.actLog=[];S.lectures=[];S.statsTab="overview";S.attendance=[];S.attDate=new Date().toISOString().slice(0,10);S.attMarks={};S.attSaved=false;S.attStage="";S.attGrp="";S.calendar=[];S.assignments=[];S.grades=[];S.chatMsgs=[];S.chatText="";
+S.reqs=[];S.reps=[];S.allAdmins=[];S.myReq=null;S.pend=null;S.rr=null;S.students=[];S.adminPanel=false;S.addAdmOpen=false;S.addRepOpen=false;S.signupMode=false;S.searchQ="";S.stdQ="";S.actLog=[];S.lectures=[];S.statsTab="overview";S.attendance=[];S.attDate=new Date().toISOString().slice(0,10);S.attMarks={};S.attSaved=false;S.attStage="";S.attGrp="";S.calendar=[];S.assignments=[];S.grades=[];S.chatMsgs=[];S.chatText="";S.chatApproval=null;S.chatReqs=[];S.chatNameInput="";
 try{var _st=localStorage.getItem("curTab");if(_st)S.tab=_st}catch(e){}
 function toast(m){var t=document.getElementById("toast");if(!t){t=document.createElement("div");t.id="toast";t.className="toast";document.body.appendChild(t)}t.textContent=m;t.style.display="block";clearTimeout(t._t);t._t=setTimeout(function(){t.style.display="none"},3500)}
 function twoTap(k,fn){if(S.pend===k){S.pend=null;clearTimeout(PT);fn();render();return}S.pend=k;render();clearTimeout(PT);PT=setTimeout(function(){S.pend=null;render()},4000)}
@@ -281,6 +281,8 @@ if(!window.firebase||!CF||CF.apiKey==="YOUR_API_KEY"){
   db.collection("assignments").orderBy("ts","desc").limit(200).onSnapshot(function(q){S.assignments=q.docs.map(function(z){var o=z.data();o.id=z.id;return o});render()},function(){S.assignments=[]});
   db.collection("grades").orderBy("ts","desc").limit(200).onSnapshot(function(q){S.grades=q.docs.map(function(z){var o=z.data();o.id=z.id;return o});render()},function(){S.grades=[]});
   db.collection("chatMsgs").orderBy("ts","desc").limit(100).onSnapshot(function(q){S.chatMsgs=q.docs.map(function(z){var o=z.data();o.id=z.id;return o}).reverse();render()},function(){S.chatMsgs=[]});
+  if(MYUID)db.collection("chatApprovals").doc(MYUID).onSnapshot(function(d){S.chatApproval=d.exists?d.data():null;render()},function(){});
+  if(REAL==="dev"||REAL==="head")db.collection("chatApprovals").where("status","==","pending").onSnapshot(function(q){S.chatReqs=q.docs.map(function(z){var o=z.data();o.id=z.id;return o});render()},function(){S.chatReqs=[]});
   db.collection("meta").doc("app").onSnapshot(function(d){var x=d.data()||{};S.upd=(x.latest>APP_VERSION)?x:null;render()},function(){});
   auth.onAuthStateChanged(function(u){
     UNSUBS.forEach(function(f){try{f()}catch(e){}});UNSUBS=[];S.myReq=null;S.reqs=[];S.reps=[];S.allAdmins=[];S.students=[];S.adminPanel=false;REPINFO={};MYUID=u?u.uid:"";
@@ -1084,40 +1086,94 @@ function gradesView(){
   });
   return h;
 }
+function chatCanWrite(){
+  if(REAL==="dev"||REAL==="head"||REAL==="prof"||REAL==="rep")return true;
+  return S.chatApproval&&S.chatApproval.status==="approved";
+}
 function chatView(){
-  var h='<div class="card" style="display:flex;flex-direction:column;min-height:400px">';
+  var h='';
+  // طلبات موافقة الدردشة للمطور والعميد
+  if((REAL==="dev"||REAL==="head")&&S.chatReqs.length){
+    h+='<div class="card" style="background:#fef3c7;border:2px solid #f59e0b">';
+    h+='<div class="t" style="color:#92400e">📋 طلبات الانضمام للدردشة ('+S.chatReqs.length+')</div>';
+    S.chatReqs.forEach(function(r){
+      h+='<div style="display:flex;align-items:center;justify-content:space-between;padding:8px;margin:4px 0;background:#fff;border-radius:8px">';
+      h+='<div style="font-size:14px;font-weight:600">'+esc(r.name||"بدون اسم")+'<div style="font-size:11px;color:#6b7280">'+esc(r.email||"")+'</div></div>';
+      h+='<div style="display:flex;gap:6px">';
+      h+='<button onclick="approveChat(\''+esc(r.id)+'\',\''+esc(r.name)+'\')" style="padding:6px 14px;background:#059669;color:#fff;border:none;border-radius:8px;font:inherit;font-size:13px;font-weight:700;cursor:pointer">✅ موافقة</button>';
+      h+='<button onclick="rejectChat(\''+esc(r.id)+'\')" style="padding:6px 14px;background:#dc2626;color:#fff;border:none;border-radius:8px;font:inherit;font-size:13px;font-weight:700;cursor:pointer">❌ رفض</button>';
+      h+='</div></div>';
+    });
+    h+='</div>';
+  }
+  h+='<div class="card" style="display:flex;flex-direction:column;padding-bottom:0">';
   h+='<div class="t" style="margin-bottom:8px">💬 غرفة الدردشة</div>';
-  h+='<div id="chatBox" style="flex:1;overflow-y:auto;max-height:400px;padding:8px;background:var(--bg);border-radius:8px;border:1px solid var(--bd)">';
+  h+='<div id="chatBox" style="flex:1;overflow-y:auto;min-height:300px;max-height:60vh;padding:8px;background:var(--bg);border-radius:8px;border:1px solid var(--bd)">';
   if(!S.chatMsgs.length)h+='<div class="empty">لا توجد رسائل بعد. ابدأ المحادثة!</div>';
   S.chatMsgs.forEach(function(m){
     var isMine=m.uid===MYUID;
     var roleClr=m.role==="dev"?"#7c3aed":m.role==="prof"?"var(--pr)":m.role==="head"?"#059669":m.role==="rep"?"#b45309":"#6b7280";
-    h+='<div style="margin:6px 0;text-align:'+(isMine?"left":"right")+'">';
-    h+='<div style="display:inline-block;max-width:85%;padding:8px 12px;border-radius:12px;background:'+(isMine?"var(--pr)":"var(--bd)")+';color:'+(isMine?"#fff":"var(--tx)")+';font-size:14px;text-align:right">';
-    h+='<div style="font-size:11px;font-weight:700;color:'+(isMine?"rgba(255,255,255,.7)":roleClr)+'">'+esc(m.name||"مجهول")+'</div>';
+    var roleLab=m.role==="dev"?"مطوّر":m.role==="prof"?"أستاذ":m.role==="head"?"عميد":m.role==="rep"?"ممثل":"طالب";
+    h+='<div style="margin:8px 0;text-align:'+(isMine?"left":"right")+'">';
+    h+='<div style="display:inline-block;max-width:85%;padding:10px 14px;border-radius:14px;background:'+(isMine?"var(--pr)":"var(--bd)")+';color:'+(isMine?"#fff":"var(--tx)")+';font-size:15px;text-align:right">';
+    h+='<div style="font-size:12px;font-weight:700;color:'+(isMine?"rgba(255,255,255,.8)":roleClr)+'">'+esc(m.name||"مجهول")+' · '+roleLab+'</div>';
     h+=esc(m.text);
-    h+='<div style="font-size:10px;opacity:.6;margin-top:2px">'+(m.ts?new Date(m.ts).toLocaleTimeString("ar",{hour:"2-digit",minute:"2-digit"}):"")+'</div>';
+    h+='<div style="font-size:10px;opacity:.6;margin-top:3px">'+(m.ts?new Date(m.ts).toLocaleTimeString("ar",{hour:"2-digit",minute:"2-digit"}):"")+'</div>';
     h+='</div></div>';
   });
   h+='</div>';
-  if(MYUID){
-    h+='<div style="margin-top:10px">';
-    h+='<input type="text" id="chatInput" style="display:block;width:100%;box-sizing:border-box;min-height:48px;font-size:16px;padding:12px 14px;border:2px solid var(--pr);border-radius:12px;background:var(--bg);color:var(--tx);outline:none;margin-bottom:8px;font-family:inherit" placeholder="اكتب رسالة...">';
-    h+='<button class="go" id="sendChat" style="width:100%;padding:12px;font-size:16px;font-weight:700">إرسال</button>';
+  // منطقة الإرسال
+  if(!MYUID){
+    h+='<div class="m" style="text-align:center;padding:12px">سجل دخول للمشاركة في الدردشة</div>';
+  }else if(chatCanWrite()){
+    h+='<div style="padding:10px 0;position:sticky;bottom:0;background:var(--c2)">';
+    h+='<input type="text" id="chatInput" style="display:block;width:100%;box-sizing:border-box;height:50px;font-size:16px;padding:12px 14px;border:2px solid var(--pr);border-radius:12px;background:var(--bg);color:var(--tx);outline:none;margin-bottom:8px;font-family:inherit" placeholder="اكتب رسالة...">';
+    h+='<button class="go" id="sendChat" style="width:100%;padding:14px;font-size:16px;font-weight:700">إرسال</button>';
+    h+='</div>';
+  }else if(S.chatApproval&&S.chatApproval.status==="pending"){
+    h+='<div style="text-align:center;padding:16px;background:#fef3c7;border-radius:12px;margin:10px 0">';
+    h+='<div style="font-size:15px;font-weight:700;color:#92400e">⏳ طلبك قيد المراجعة</div>';
+    h+='<div style="font-size:13px;color:#78716c;margin-top:4px">الاسم: '+esc(S.chatApproval.name||"")+'</div>';
+    h+='<div style="font-size:12px;color:#a8a29e;margin-top:2px">سيتم تفعيل الدردشة بعد موافقة الإدارة</div>';
     h+='</div>';
   }else{
-    h+='<div class="m" style="text-align:center;padding:8px">سجل دخول للمشاركة في الدردشة</div>';
+    h+='<div style="text-align:center;padding:16px;background:var(--bg);border-radius:12px;margin:10px 0;border:2px dashed var(--bd)">';
+    h+='<div style="font-size:15px;font-weight:700;color:var(--tx);margin-bottom:8px">للمشاركة في الدردشة، أدخل اسمك وانتظر موافقة الإدارة</div>';
+    h+='<input type="text" id="chatNameReq" style="display:block;width:100%;box-sizing:border-box;height:48px;font-size:16px;padding:10px 14px;border:2px solid var(--pr);border-radius:10px;background:#fff;color:var(--tx);outline:none;margin-bottom:8px;font-family:inherit;text-align:center" placeholder="اكتب اسمك الكامل...">';
+    h+='<button class="go" id="sendChatReq" style="width:100%;padding:12px;font-size:15px;font-weight:700">📩 إرسال طلب الانضمام</button>';
+    h+='</div>';
   }
   h+='</div>';
   return h;
+}
+function requestChatAccess(){
+  var inp=$("chatNameReq");if(!inp)return;
+  var name=inp.value.trim();
+  if(!name){toast("اكتب اسمك أولاً");return}
+  if(name.length<3){toast("الاسم قصير جداً");return}
+  if(!db||!MYUID)return;
+  var cu=auth.currentUser;
+  db.collection("chatApprovals").doc(MYUID).set({
+    name:name,email:cu?cu.email:"",uid:MYUID,status:"pending",ts:Date.now()
+  }).then(function(){toast("✅ تم إرسال الطلب. انتظر موافقة الإدارة");render()}).catch(fail);
+}
+function approveChat(uid,name){
+  if(!db)return;
+  db.collection("chatApprovals").doc(uid).update({status:"approved",approvedBy:MYUID,approvedAt:Date.now()}).then(function(){toast("✅ تمت الموافقة على "+name);logActivity("chat_approve","وافق على "+name+" للدردشة")}).catch(fail);
+}
+function rejectChat(uid){
+  if(!db)return;
+  db.collection("chatApprovals").doc(uid).delete().then(function(){toast("تم رفض الطلب");logActivity("chat_reject","رفض طلب دردشة")}).catch(fail);
 }
 function sendChatMsg(){
   var inp=$("chatInput");if(!inp)return;
   var txt=inp.value.trim();if(!txt)return;
   if(!db||!MYUID){toast("سجل دخول أولاً");return}
-  if(!MYNAME){toast("لا يمكنك إرسال رسائل بدون اسم. تواصل مع الإدارة لإضافة اسمك");return}
+  if(!chatCanWrite()){toast("لا يمكنك الكتابة بدون موافقة الإدارة");return}
+  var chatName=(REAL==="dev"||REAL==="head"||REAL==="prof"||REAL==="rep")?MYNAME:(S.chatApproval?S.chatApproval.name:"");
+  if(!chatName){toast("خطأ في الاسم");return}
   db.collection("chatMsgs").add({
-    text:txt,uid:MYUID,name:MYNAME||"مجهول",role:REAL,ts:Date.now()
+    text:txt,uid:MYUID,name:chatName,role:REAL,ts:Date.now()
   }).then(function(){S.chatText="";render();setTimeout(function(){var box=$("chatBox");if(box)box.scrollTop=box.scrollHeight},100)}).catch(fail);
 }
 function statsView(){
@@ -1323,6 +1379,7 @@ $("view").onclick=function(e){var gt=e.target.closest&&e.target.closest("[data-g
   if(e.target.id==="saveAtt"){saveAttendance();return}
   if(e.target.id==="exportAtt"){exportAttendance();return}
   if(e.target.id==="sendChat"){sendChatMsg();return}
+  if(e.target.id==="sendChatReq"){requestChatAccess();return}
   var da=e.target.closest&&e.target.closest("[data-delatt]");if(da){var aid=da.dataset.delatt;twoTap("delatt"+aid,function(){if(db)db.collection("attendance").doc(aid).delete().then(function(){toast("تم حذف سجل الحضور");logActivity("delete_attendance","حذف سجل حضور")}).catch(fail)});return}
   var dl=e.target.closest&&e.target.closest("[data-dellog]");if(dl){var lid=dl.dataset.dellog;twoTap("dellog"+lid,function(){if(db)db.collection("activityLog").doc(lid).delete().then(function(){toast("تم حذف النشاط")}).catch(fail)});return}
 };
