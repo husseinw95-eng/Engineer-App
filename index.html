@@ -1195,7 +1195,9 @@ function homeTiles(){
   var gradeCount=S.grades.filter(match).length;
   info.grade=gradeCount?gradeCount+" مادة":"الدرجات";
   info.chat="محادثة مباشرة";
-  var tiles=["today","sched","lec","notes","exams","cal","assign","grade","chat"];
+  var tiles=["today","sched","lec","notes","exams"];
+  if(REAL==="dev"||REAL==="prof"||REAL==="head")tiles.push("cal","assign","grade");
+  tiles.push("chat");
   if(S.role!=="student"&&S.role!=="rep")tiles.push("students");
   if(REAL==="dev"||REAL==="prof"||REAL==="head")tiles.push("att");
   if(REAL==="dev"||REAL==="head"||REAL==="prof")tiles.push("stats");
