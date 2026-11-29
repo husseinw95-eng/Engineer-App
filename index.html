@@ -1367,7 +1367,7 @@ $("view").onsubmit=function(e){
     if(lecIn&&lecIn.files&&lecIn.files[0]){
       var lf=lecIn.files[0];
       if(lf.type!=="application/pdf"){toast("يرجى اختيار ملف PDF فقط");return}
-      if(lf.size>5*1024*1024){toast("حجم الملف كبير جداً (الحد 5MB)");return}
+      if(lf.size>25*1024*1024){toast("حجم الملف كبير جداً (الحد 25MB)");return}
       toast("⏳ جاري رفع المحاضرة...");
       var rd2=new FileReader();
       rd2.onload=function(ev){
