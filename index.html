@@ -344,7 +344,7 @@ $("lg").onclick=function(){
 function daysLeft(e){return Math.ceil((new Date(e.date+"T"+(e.time||"00:00"))-new Date())/864e5)}
 function fmtDate(s){try{return new Date(s+"T00:00").toLocaleDateString("ar",{weekday:"long",day:"numeric",month:"long"})}catch(x){return s}}
 
-var STAGES=["الأولى","الثانية","الثالثة","الرابعة","الخامسة"];
+var STAGES=["الأولى","الثانية","الثالثة","الرابعة"];
 var F={
 courses:[["name","اسم المادة","t",1,1],["day","","s",0,0,[6,0,1,2,3,4].map(function(i){return[i,DAYS[i]]})],["room","القاعة","t"],["start","البداية","time",1],["end","النهاية","time",1],["prof","اسم الأستاذ","t",0,1],["kind","","s",0,0,[["","النوع"],["نظري","نظري"],["عملي","عملي"]]],["grp","الشعبة / الكروب (مثل A أو A1)","t"]],
 exams:[["course","اسم المادة","t",1,1],["date","تاريخ الامتحان","date",1],["time","وقت الامتحان","time",1],["room","القاعة","t"],["kind","","s",0,0,[["","نوع الامتحان"],["كوز","كوز"],["مد","مد"],["فاينل","فاينل"]]]],
