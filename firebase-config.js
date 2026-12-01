@@ -9,4 +9,4 @@ window.FIREBASE_CONFIG = {
 
 // مفتاح VAPID لإشعارات FCM — يُنشأ من Firebase Console
 // Project Settings > Cloud Messaging > Web Push certificates > Generate key pair
-window.FCM_VAPID_KEY = "YOUR_VAPID_KEY_HERE";
+window.FCM_VAPID_KEY = "BJdnVqBzgZLL-Wzx2APDYAz5ZD5m--MoJ5mOfQsM3EXEuzKIZ7ivrkgHz3Lk9jIf8_BQKvsACL3OxtseByZiSIk";
