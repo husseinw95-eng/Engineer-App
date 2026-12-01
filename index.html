@@ -176,7 +176,8 @@ html,body{overflow-x:hidden}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script>if("serviceWorker"in navigator)addEventListener("load",function(){navigator.serviceWorker.register("sw.js")})</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
+<script>if("serviceWorker"in navigator)addEventListener("load",function(){navigator.serviceWorker.register("firebase-messaging-sw.js")})</script>
 <script src="firebase-config.js"></script>
 <script>
 var DAYS=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
@@ -256,6 +257,7 @@ function seedStudents(){
 }
 function setupRole(u,r,x){
   S.login=false;MYNAME=x&&x.name?String(x.name):"";
+  saveFcmToken();
   if(r==="rep"){REPINFO={stage:x.stage||"",grp:x.grp||"",dept:x.dept||"",name:x.name||""};MYNAME=REPINFO.name||repName();saveMe({fac:facOf(REPINFO.dept),dept:REPINFO.dept,stage:REPINFO.stage,grp:REPINFO.grp})}
   if(r==="dev"||r==="head"||r==="prof"){
     UNSUBS.push(db.collection("students").onSnapshot(function(s){S.students=s.docs.map(function(d){var o=d.data();o.id=d.id;return o});render()},function(){S.students=[];render()}));
@@ -279,6 +281,18 @@ if(!window.firebase||!CF||CF.apiKey==="YOUR_API_KEY"){
   $("cfg").innerHTML='<div class="alert">⚠️ لم تُضبط إعدادات Firebase بعد. عدّل الملف firebase-config.js.</div>';
 }else{
   firebase.initializeApp(CF);db=firebase.firestore();auth=firebase.auth();
+  var messaging=null;try{messaging=firebase.messaging()}catch(e){}
+  function saveFcmToken(){
+    if(!messaging||!MYUID)return;
+    messaging.getToken({vapidKey:window.FCM_VAPID_KEY||""}).then(function(tk){
+      if(tk&&db)db.collection("fcmTokens").doc(MYUID).set({token:tk,ts:Date.now()},{merge:true});
+    }).catch(function(){});
+  }
+  if(messaging){messaging.onMessage(function(payload){
+    var t=payload.notification?payload.notification.title:"تبليغ جديد";
+    var b=payload.notification?payload.notification.body:"";
+    playNotifSound();toast(t);
+  })}
   db.enablePersistence({synchronizeTabs:true}).catch(function(){});
   ["courses","exams","notes"].forEach(function(c){db.collection(c).onSnapshot(function(s){S[c]=s.docs.map(function(d){var o=d.data();o.id=d.id;return o});if(c==="exams"||c==="notes")checkNew(c);render()},function(){})});
   db.collection("lectures").orderBy("ts","desc").limit(200).onSnapshot(function(q){S.lectures=q.docs.map(function(z){var o=z.data();o.id=z.id;return o});checkNew("lectures");render()},function(){S.lectures=[]});
@@ -1412,7 +1426,7 @@ $("view").onclick=function(e){var gt=e.target.closest&&e.target.closest("[data-g
   else if(d.togrep){S.addRepOpen=!S.addRepOpen;render()}
   else if(d.admrole){var aid=d.admrole;var cur=(S.allAdmins||[]).filter(function(x){return x.id===aid})[0];if(cur){var roles=REAL==="dev"?["head","prof","dev"]:["head","prof"];var ni=roles.indexOf(cur.role);if(ni<0)ni=0;var nr=roles[(ni+1)%roles.length];var rlbl={head:"رئيس قسم / عميد",prof:"أستاذ",dev:"مطوّر"};if(db)db.collection("admins").doc(aid).update({role:nr}).then(function(){toast("تم تغيير الدور إلى "+rlbl[nr])}).catch(fail)}}
   else if(d.hideinst){try{localStorage.setItem("hideInstall","1")}catch(x){}render()}
-  else if(d.notif){try{Notification.requestPermission().then(function(){render()})}catch(x){}}
+  else if(d.notif){try{Notification.requestPermission().then(function(){saveFcmToken();render()})}catch(x){}}
   else if(d.signup){S.signupMode=!S.signupMode;render()}
   else if(d.forgot){forgot()}
   else if(d.addc!==undefined){S.addOpen=d.addc==="1";render()}

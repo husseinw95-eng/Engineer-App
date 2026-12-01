@@ -6,3 +6,7 @@ window.FIREBASE_CONFIG = {
   messagingSenderId: "304111313948",
   appId: "1:304111313948:web:d5881577c6403c32122bd9"
 };
+
+// مفتاح VAPID لإشعارات FCM — يُنشأ من Firebase Console
+// Project Settings > Cloud Messaging > Web Push certificates > Generate key pair
+window.FCM_VAPID_KEY = "YOUR_VAPID_KEY_HERE";
