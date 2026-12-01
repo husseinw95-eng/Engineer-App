@@ -1,8 +1,8 @@
 {
-  "name": "jamati-functions",
-  "description": "Cloud Functions for push notifications",
+  "name": "functions",
+  "description": "Cloud Functions for Engineer App",
   "engines": {
-    "node": "18"
+    "node": "22"
   },
   "main": "index.js",
   "dependencies": {
