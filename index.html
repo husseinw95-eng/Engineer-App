@@ -294,8 +294,19 @@ if(!window.firebase||!CF||CF.apiKey==="YOUR_API_KEY"){
   if(messaging){messaging.onMessage(function(payload){
     var t=payload.notification?payload.notification.title:"تبليغ جديد";
     var b=payload.notification?payload.notification.body:"";
-    playNotifSound();toast(t);
+    playNotifSound();showNotifBanner(t,b);
   })}
+  function showNotifBanner(title,body){
+    var old=document.getElementById("notifBanner");if(old)old.remove();
+    var div=document.createElement("div");div.id="notifBanner";
+    div.style.cssText="position:fixed;top:0;left:0;right:0;z-index:99999;background:linear-gradient(135deg,#1a5276,#2980b9);color:#fff;padding:16px 20px;box-shadow:0 4px 20px rgba(0,0,0,.3);direction:rtl;text-align:right;animation:slideDown .4s ease;cursor:pointer;border-bottom-left-radius:12px;border-bottom-right-radius:12px";
+    div.innerHTML='<div style="font-weight:700;font-size:15px;margin-bottom:4px">🔔 '+title+'</div><div style="font-size:13px;opacity:.9">'+body+'</div>';
+    div.onclick=function(){div.style.animation="slideUp .3s ease forwards";setTimeout(function(){div.remove()},300)};
+    document.body.appendChild(div);
+    var style=document.getElementById("notifBannerStyle");
+    if(!style){style=document.createElement("style");style.id="notifBannerStyle";style.textContent="@keyframes slideDown{from{transform:translateY(-100%)}to{transform:translateY(0)}}@keyframes slideUp{from{transform:translateY(0)}to{transform:translateY(-100%)}}";document.head.appendChild(style)}
+    setTimeout(function(){if(div.parentNode){div.style.animation="slideUp .3s ease forwards";setTimeout(function(){div.remove()},300)}},6000);
+  }
   db.enablePersistence({synchronizeTabs:true}).catch(function(){});
   ["courses","exams","notes"].forEach(function(c){db.collection(c).onSnapshot(function(s){S[c]=s.docs.map(function(d){var o=d.data();o.id=d.id;return o});if(c==="exams"||c==="notes")checkNew(c);render()},function(){})});
   db.collection("lectures").orderBy("ts","desc").limit(200).onSnapshot(function(q){S.lectures=q.docs.map(function(z){var o=z.data();o.id=z.id;return o});checkNew("lectures");render()},function(){S.lectures=[]});
