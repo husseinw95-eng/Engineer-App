@@ -283,16 +283,13 @@ if(!window.firebase||!CF||CF.apiKey==="YOUR_API_KEY"){
   firebase.initializeApp(CF);db=firebase.firestore();auth=firebase.auth();
   var messaging=null;try{messaging=firebase.messaging()}catch(e){}
   function saveFcmToken(){
-    if(!messaging){toast("⚠ messaging=null");return}
-    if(!MYUID){toast("⚠ MYUID empty");return}
+    if(!messaging||!MYUID)return;
     navigator.serviceWorker.getRegistration().then(function(reg){
-      if(!reg){toast("⚠ no SW reg");return}
+      if(!reg)return;
       messaging.getToken({vapidKey:window.FCM_VAPID_KEY||"",serviceWorkerRegistration:reg}).then(function(tk){
-        if(tk&&db){
-          db.collection("fcmTokens").doc(MYUID).set({token:tk,ts:Date.now()},{merge:true}).then(function(){toast("✅ Token saved!")}).catch(function(e){toast("⚠ save err: "+e.message)});
-        }else{toast("⚠ no token or db")}
-      }).catch(function(e){toast("⚠ getToken err: "+e.message)});
-    }).catch(function(e){toast("⚠ SW err: "+e.message)});
+        if(tk&&db)db.collection("fcmTokens").doc(MYUID).set({token:tk,ts:Date.now()},{merge:true});
+      }).catch(function(e){console.log("FCM token error:",e)});
+    }).catch(function(){});
   }
   if(messaging){messaging.onMessage(function(payload){
     var t=payload.notification?payload.notification.title:"تبليغ جديد";
