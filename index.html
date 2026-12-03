@@ -446,6 +446,11 @@ function schedView(){
     if(S.addOpen||editing)h+=formHtml("courses")+(editing?"":'<button class="go" data-addc="0" style="background:var(--mu);margin:2px 0 10px">إغلاق النموذج</button>');
     else h+='<button class="go" data-addc="1" style="margin:2px 0 10px">+ إضافة محاضرة</button>';
   }
+  if(REAL==="dev"||REAL==="head"){
+    var allCs=S.courses.filter(match);
+    var noShift=allCs.filter(function(c){return !c.shift}).length;
+    if(noShift>0)h+='<div class="card" style="background:linear-gradient(135deg,#fef3c7,#fde68a);border:2px solid #f59e0b;text-align:center;padding:12px"><div style="font-weight:700;color:#92400e;margin-bottom:8px">⚠️ '+noShift+' محاضرة بدون نوع دراسة</div><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="go" data-bulkshift="صباحي" style="background:#2563eb;flex:1;min-width:120px">☀️ تخصيص الكل صباحي</button><button class="go" data-bulkshift="مسائي" style="background:#7c3aed;flex:1;min-width:120px">🌙 تخصيص الكل مسائي</button></div><div style="font-size:12px;color:#78350f;margin-top:6px">سيتم تحديث جميع المحاضرات المعروضة حالياً</div></div>';
+  }
   if(!cs.length)return h+'<div class="empty">لا توجد مواد لعرضها.</div>';
   var days=[6,0,1,2,3,4,5].filter(function(i){return cs.some(function(c){return +c.day===i})});
   if(S.selDay==null||days.indexOf(+S.selDay)<0)S.selDay=days.indexOf(today)>=0?today:days[0];
@@ -1478,6 +1483,7 @@ $("view").onclick=function(e){var gt=e.target.closest&&e.target.closest("[data-g
   else if(d.notif){try{Notification.requestPermission().then(function(){saveFcmToken();render()})}catch(x){}}
   else if(d.signup){S.signupMode=!S.signupMode;render()}
   else if(d.forgot){forgot()}
+  else if(d.bulkshift){var sv=d.bulkshift;var targets=S.courses.filter(match);if(!targets.length){toast("لا توجد محاضرات للتحديث");return}if(!confirm("تخصيص "+targets.length+" محاضرة كـ "+sv+"؟"))return;var b=db.batch();targets.forEach(function(c){b.update(db.collection("courses").doc(c.id),{shift:sv})});b.commit().then(function(){toast("✅ تم تحديث "+targets.length+" محاضرة إلى "+sv);logActivity("bulk_shift","تخصيص "+targets.length+" محاضرة "+sv)}).catch(fail)}
   else if(d.addc!==undefined){S.addOpen=d.addc==="1";render()}
   else if(d.reg){S.regOpen=true;S.reg={fac:ME.fac||facOf(ME.dept),dept:ME.dept||"",stage:ME.stage||"",grp:ME.grp||"",shift:ME.shift||""};render()}
   else if(d.regc){S.regOpen=false;S.reg=null;render()}
