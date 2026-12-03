@@ -1,4 +1,4 @@
-var C="jamati-v19";
+var C="jamati-v20";
 self.addEventListener("install",function(){self.skipWaiting()});
 self.addEventListener("activate",function(e)
 {e.waitUntil(caches.keys().then(function(k){return
