@@ -258,7 +258,7 @@ function seedStudents(){
 function setupRole(u,r,x){
   S.login=false;MYNAME=x&&x.name?String(x.name):"";
   saveFcmToken();
-  if(r==="rep"){REPINFO={stage:x.stage||"",grp:x.grp||"",dept:x.dept||"",name:x.name||""};MYNAME=REPINFO.name||repName();saveMe({fac:facOf(REPINFO.dept),dept:REPINFO.dept,stage:REPINFO.stage,grp:REPINFO.grp})}
+  if(r==="rep"){REPINFO={stage:x.stage||"",grp:x.grp||"",dept:x.dept||"",name:x.name||"",shift:x.shift||""};MYNAME=REPINFO.name||repName();saveMe({fac:facOf(REPINFO.dept),dept:REPINFO.dept,stage:REPINFO.stage,grp:REPINFO.grp,shift:REPINFO.shift})}
   if(r==="dev"||r==="head"||r==="prof"){
     UNSUBS.push(db.collection("students").onSnapshot(function(s){S.students=s.docs.map(function(d){var o=d.data();o.id=d.id;return o});render()},function(){S.students=[];render()}));
     UNSUBS.push(db.collection("attendance").orderBy("ts","desc").limit(200).onSnapshot(function(q){S.attendance=q.docs.map(function(z){var o=z.data();o.id=z.id;return o});render()},function(){S.attendance=[]}));
@@ -334,8 +334,8 @@ if(!window.firebase||!CF||CF.apiKey==="YOUR_API_KEY"){
 function repForm(){
   var q=S.myReq;
   if(q&&q.status==="pending")return'<div class="alert" style="background:var(--pr2);color:var(--pr)">⏳ طلبك كممثل كروب ('+esc(q.grp)+' · المرحلة '+esc(q.stage)+') قيد المراجعة.</div>';
-  var v=S.rr||{name:MYNAME||"",dept:ME.dept||"",stage:ME.stage||"",grp:ME.grp||""};
-  return'<div class="t" style="margin:10px 0 6px">طلب «ممثل كروب»</div>'+(q&&q.status==="rejected"?'<div class="alert">رُفض طلبك السابق. يمكنك إرسال طلب جديد.</div>':'')+'<form class="add" data-f="rep"><input class="full" name="name" placeholder="الاسم الكامل" value="'+esc(v.name)+'" required><select name="dept" class="full" required><option value="">اختر قسمك</option>'+deptGroups(v.dept)+'</select><select name="stage" class="full" required><option value="">اختر مرحلتك</option>'+opts(STAGES,v.stage)+'</select><select name="grp" class="full" required><option value="">اختر كروبك</option>'+opts(groupsOf(v.stage,v.dept),v.grp)+'</select><button class="go full">إرسال الطلب</button></form>';
+  var v=S.rr||{name:MYNAME||"",dept:ME.dept||"",stage:ME.stage||"",grp:ME.grp||"",shift:ME.shift||""};
+  return'<div class="t" style="margin:10px 0 6px">طلب «ممثل كروب»</div>'+(q&&q.status==="rejected"?'<div class="alert">رُفض طلبك السابق. يمكنك إرسال طلب جديد.</div>':'')+'<form class="add" data-f="rep"><input class="full" name="name" placeholder="الاسم الكامل" value="'+esc(v.name)+'" required><select name="dept" class="full" required><option value="">اختر قسمك</option>'+deptGroups(v.dept)+'</select><select name="shift" class="full" required><option value="">اختر نوع الدراسة</option>'+opts(SHIFTS,v.shift)+'</select><select name="stage" class="full" required><option value="">اختر مرحلتك</option>'+opts(STAGES,v.stage)+'</select><select name="grp" class="full" required><option value="">اختر كروبك</option>'+opts(groupsOf(v.stage,v.dept),v.grp)+'</select><button class="go full">إرسال الطلب</button></form>';
 }
 function acctCard(cu){
   var lab={dev:"مطوّر",prof:"أستاذ",head:"رئيس قسم / عميد",rep:"ممثل كروب",student:"طالب"}[REAL]||"";
@@ -374,12 +374,13 @@ function daysLeft(e){return Math.ceil((new Date(e.date+"T"+(e.time||"00:00"))-ne
 function fmtDate(s){try{return new Date(s+"T00:00").toLocaleDateString("ar",{weekday:"long",day:"numeric",month:"long"})}catch(x){return s}}
 
 var STAGES=["الأولى","الثانية","الثالثة","الرابعة"];
+var SHIFTS=["صباحي","مسائي"];
 var F={
 courses:[["name","اسم المادة","t",1,1],["day","","s",0,0,[6,0,1,2,3,4].map(function(i){return[i,DAYS[i]]})],["room","القاعة","t"],["start","البداية","time",1],["end","النهاية","time",1],["prof","اسم الأستاذ","t",0,1],["kind","","s",0,0,[["","النوع"],["نظري","نظري"],["عملي","عملي"]]],["grp","الشعبة / الكروب (مثل A أو A1)","t"]],
 exams:[["course","اسم المادة","t",1,1],["date","تاريخ الامتحان","date",1],["time","وقت الامتحان","time",1],["room","القاعة","t"],["kind","","s",0,0,[["","نوع الامتحان"],["كوز","كوز"],["مد","مد"],["فاينل","فاينل"]]]],
 notes:[["title","العنوان","t",1,1],["body","نص التبليغ","a",1,1]]};
 var TT={courses:"المادة",exams:"موعد الامتحان",notes:"التبليغ",students:"طالب"};
-var FL={dept:"",stage:""};
+var FL={dept:"",stage:"",shift:""};
 try{FL=JSON.parse(localStorage.getItem("fl"))||FL}catch(e){}
 var ME={};try{ME=JSON.parse(localStorage.getItem("me"))||{}}catch(e){}
 function saveMe(o){ME=o;try{localStorage.setItem("me",JSON.stringify(o))}catch(e){}}
@@ -400,19 +401,19 @@ function deptGroups(sel){
 function groupsOf(st,dp){var a=[];S.courses.forEach(function(x){if(x.grp&&(!st||x.stage===st)&&(!dp||x.dept===dp)&&a.indexOf(x.grp)<0)a.push(x.grp)});return a.sort()}
 function regView(){
   var v=S.reg||ME,fac=v.fac||facOf(v.dept)||"",dp=depsOf(fac);
-  return'<div class="card"><div class="t" style="margin-bottom:8px">'+(ME.stage?"تغيير بياناتي":"تسجيل الطالب")+'</div><form class="add" data-f="reg"><select name="fac" class="full" required><option value="">اختر كليتك</option>'+opts(facNames(),fac)+'</select>'+(dp.length?'<select name="dept" class="full" required><option value="">اختر قسمك</option>'+opts(dp,v.dept)+'</select>':'<input type="hidden" name="dept" value="'+esc(fac)+'">')+'<select name="stage" class="full" required><option value="">اختر مرحلتك</option>'+opts(STAGES,v.stage)+'</select><select name="grp" class="full"><option value="">كل شعب المرحلة</option>'+opts(groupsOf(v.stage,v.dept),v.grp)+'</select><button class="go'+(ME.stage?"":" full")+'">حفظ ودخول</button>'+(ME.stage?'<button type="button" class="go" style="background:var(--mu)" data-regc="1">إلغاء</button>':"")+'</form><div class="hint">سيعرض التطبيق جدول مرحلتك فقط. اختر كروبك (مثل A1) أو شعبتك (A)، أو اتركها فارغة لعرض كل شعب مرحلتك.</div></div>';
+  return'<div class="card"><div class="t" style="margin-bottom:8px">'+(ME.stage?"تغيير بياناتي":"تسجيل الطالب")+'</div><form class="add" data-f="reg"><select name="fac" class="full" required><option value="">اختر كليتك</option>'+opts(facNames(),fac)+'</select>'+(dp.length?'<select name="dept" class="full" required><option value="">اختر قسمك</option>'+opts(dp,v.dept)+'</select>':'<input type="hidden" name="dept" value="'+esc(fac)+'">')+'<select name="shift" class="full" required><option value="">اختر نوع الدراسة</option>'+opts(SHIFTS,v.shift||"")+'</select><select name="stage" class="full" required><option value="">اختر مرحلتك</option>'+opts(STAGES,v.stage)+'</select><select name="grp" class="full"><option value="">كل شعب المرحلة</option>'+opts(groupsOf(v.stage,v.dept),v.grp)+'</select><button class="go'+(ME.stage?"":" full")+'">حفظ ودخول</button>'+(ME.stage?'<button type="button" class="go" style="background:var(--mu)" data-regc="1">إلغاء</button>':"")+'</form><div class="hint">سيعرض التطبيق جدول مرحلتك فقط. اختر كروبك (مثل A1) أو شعبتك (A)، أو اتركها فارغة لعرض كل شعب مرحلتك.</div></div>';
 }
-function meBar(){return'<div class="card row" style="align-items:center"><div><div class="t">🎓 '+esc(ME.dept||"")+'</div><div class="m">المرحلة '+esc(ME.stage)+(ME.grp?' · '+esc(ME.grp):'')+'</div></div><button class="x" data-reg="1" style="font-size:14px">✏️ تغيير</button></div>'}
+function meBar(){return'<div class="card row" style="align-items:center"><div><div class="t">🎓 '+esc(ME.dept||"")+(ME.shift?' · '+esc(ME.shift):'')+'</div><div class="m">المرحلة '+esc(ME.stage)+(ME.grp?' · '+esc(ME.grp):'')+'</div></div><button class="x" data-reg="1" style="font-size:14px">✏️ تغيير</button></div>'}
 setTimeout(function(){if(!S.ready){S.ready=true;render()}},3000);
-function match(x){var f=S.role==="student"?ME:FL;return(!f.dept||!x.dept||x.dept===f.dept)&&(!f.stage||!x.stage||x.stage===f.stage)&&(!f.grp||!x.grp||x.grp===f.grp||f.grp.charAt(0)===x.grp||x.grp.charAt(0)===f.grp)}
+function match(x){var f=S.role==="student"?ME:FL;return(!f.dept||!x.dept||x.dept===f.dept)&&(!f.stage||!x.stage||x.stage===f.stage)&&(!f.grp||!x.grp||x.grp===f.grp||f.grp.charAt(0)===x.grp||x.grp.charAt(0)===f.grp)&&(!f.shift||!x.shift||x.shift===f.shift)}
 function depts(){var a=[];["courses","exams","notes"].forEach(function(c){S[c].forEach(function(x){if(x.dept&&a.indexOf(x.dept)<0)a.push(x.dept)})});return a}
 function opts(list,sel){return list.map(function(s){return'<option'+(sel===s?" selected":"")+'>'+esc(s)+'</option>'}).join("")}
 function groups(){var a=[];S.courses.forEach(function(x){if(x.grp&&(!FL.dept||x.dept===FL.dept)&&(!FL.stage||x.stage===FL.stage)&&a.indexOf(x.grp)<0)a.push(x.grp)});return a.sort()}
 function filterBar(){
   var ds=depts();
-  return'<div class="fl"><select id="fd"><option value="">كل الأقسام</option>'+deptGroups(FL.dept)+'</select><select id="fs"><option value="">كل المراحل</option>'+opts(STAGES,FL.stage)+'</select><select id="fg"><option value="">كل الشعب</option>'+opts(groups(),FL.grp)+'</select></div>'+(FL.stage?"":'<div class="hint">اختر مرحلتك وشعبتك من القوائم أعلاه لعرض جدولك فقط.</div>')+'<datalist id="depts">'+ds.map(function(d){return'<option value="'+esc(d)+'">'}).join("")+'</datalist>';
+  return'<div class="fl"><select id="fd"><option value="">كل الأقسام</option>'+deptGroups(FL.dept)+'</select><select id="fsh"><option value="">صباحي + مسائي</option>'+opts(SHIFTS,FL.shift||"")+'</select><select id="fs"><option value="">كل المراحل</option>'+opts(STAGES,FL.stage)+'</select><select id="fg"><option value="">كل الشعب</option>'+opts(groups(),FL.grp)+'</select></div>'+(FL.stage?"":'<div class="hint">اختر مرحلتك وشعبتك من القوائم أعلاه لعرض جدولك فقط.</div>')+'<datalist id="depts">'+ds.map(function(d){return'<option value="'+esc(d)+'">'}).join("")+'</datalist>';
 }
-function tg(x){var st=S.role==="student";return(x.grp?'<span class="tg">'+esc(x.grp)+'</span>':"")+(x.dept&&!st?'<span class="tg">'+esc(x.dept)+'</span>':"")+(x.stage&&!st?'<span class="tg">المرحلة '+esc(x.stage)+'</span>':"")}
+function tg(x){var st=S.role==="student";return(x.grp?'<span class="tg">'+esc(x.grp)+'</span>':"")+(x.shift&&!st?'<span class="tg">'+esc(x.shift)+'</span>':"")+(x.dept&&!st?'<span class="tg">'+esc(x.dept)+'</span>':"")+(x.stage&&!st?'<span class="tg">المرحلة '+esc(x.stage)+'</span>':"")}
 function can(col){var v=S.view;return v==="dev"||(v==="prof"&&col!=="courses"&&col!=="students")||(v==="head"&&col!=="courses")||(v==="rep"&&(col==="notes"||col==="lectures"||col==="exams"))}
 function acts(c,id){
   if(!can(c))return"";
@@ -429,7 +430,7 @@ function inp(f,v){
 function formHtml(col){
   var ed=S.edit&&S.edit.col===col?S[col].filter(function(x){return x.id===S.edit.id})[0]:null,v=ed||(col==="courses"&&S.selDay!=null?{day:String(S.selDay)}:{});
   var attachHtml=col==="notes"?'<div class="full"><label class="m" style="display:block;margin-bottom:4px">📎 إرفاق ملف (صورة أو PDF، اختياري)</label><input type="file" id="noteAttach" accept="image/*,application/pdf" style="width:100%;padding:6px;border:2px dashed var(--bd);border-radius:10px;background:var(--bg);font-size:13px">'+(ed&&v.attachment?'<div style="margin-top:6px">'+(v.attachment.indexOf("data:application/pdf")===0?'<div style="display:flex;align-items:center;gap:8px;padding:8px;background:#fee2e2;border-radius:8px"><span style="font-size:24px">📄</span><span>ملف PDF مرفق</span></div>':'<img src="'+esc(v.attachment)+'" style="max-width:100%;max-height:150px;border-radius:8px">')+'</div>':'')+'</div>':"";
-  return'<div class="card"><div class="t" style="margin-bottom:8px">'+(ed?"تعديل ":"إضافة ")+TT[col]+'</div><form class="add" data-f="'+col+'">'+F[col].map(function(f){return inp(f,v)}).join("")+attachHtml+(S.view==="rep"?'<select name="target" class="full"><option value="grp">إرسال إلى كروبي فقط ('+esc(REPINFO.grp||ME.grp||"")+')</option><option value="stage">إرسال إلى كل المرحلة ('+esc(REPINFO.stage||ME.stage||"")+')</option></select><div class="m full" style="padding:2px 4px">يظهر التبليغ باسم «'+esc(repLabel())+'».</div>':'<select name="dept"><option value="">كل الأقسام</option>'+deptGroups(v.dept)+'</select><select name="stage"><option value="">كل المراحل</option>'+opts(STAGES,v.stage)+'</select>')+'<button class="go'+(ed?"":" full")+'">'+(ed?"حفظ التعديل":"إضافة")+'</button>'+(ed?'<button type="button" class="go" style="background:var(--mu)" data-cancel="1">إلغاء</button>':"")+'</form></div>';
+  return'<div class="card"><div class="t" style="margin-bottom:8px">'+(ed?"تعديل ":"إضافة ")+TT[col]+'</div><form class="add" data-f="'+col+'">'+F[col].map(function(f){return inp(f,v)}).join("")+attachHtml+(S.view==="rep"?'<input type="hidden" name="shift" value="'+esc(REPINFO.shift||"")+'"><select name="target" class="full"><option value="grp">إرسال إلى كروبي فقط ('+esc(REPINFO.grp||ME.grp||"")+')</option><option value="stage">إرسال إلى كل المرحلة ('+esc(REPINFO.stage||ME.stage||"")+')</option></select><div class="m full" style="padding:2px 4px">يظهر التبليغ باسم «'+esc(repLabel())+'».</div>':'<select name="dept"><option value="">كل الأقسام</option>'+deptGroups(v.dept)+'</select><select name="shift"><option value="">صباحي + مسائي</option>'+opts(SHIFTS,v.shift||"")+'</select><select name="stage"><option value="">كل المراحل</option>'+opts(STAGES,v.stage)+'</select>')+'<button class="go'+(ed?"":" full")+'">'+(ed?"حفظ التعديل":"إضافة")+'</button>'+(ed?'<button type="button" class="go" style="background:var(--mu)" data-cancel="1">إلغاء</button>':"")+'</form></div>';
 }
 var PAL=["#2f5bea","#e11d73","#0f9d6b","#f59e0b","#7c3aed","#0e8aa8","#ea580c","#c026d3"],DCOL={6:"#2f5bea",0:"#0e8aa8",1:"#7c3aed",2:"#e11d73",3:"#f59e0b",4:"#0f9d6b",5:"#64748b"};
 function ccol(n){var h=0;n=String(n||"");for(var i=0;i<n.length;i++)h=(h*31+n.charCodeAt(i))>>>0;return PAL[h%PAL.length]}
@@ -941,8 +942,10 @@ function lecturesView(){
       h+='<input type="hidden" name="stage" value="'+esc(REPINFO.stage||"")+'">';
       h+='<input type="hidden" name="grp" value="'+esc(REPINFO.grp||"")+'">';
       h+='<input type="hidden" name="dept" value="'+esc(REPINFO.dept||"")+'">';
+      h+='<input type="hidden" name="shift" value="'+esc(REPINFO.shift||"")+'">';
     }else{
       h+='<select class="full" name="dept"><option value="">— اختر القسم —</option>'+deptGroups(v.dept||"")+'</select>';
+      h+='<select class="full" name="shift"><option value="">صباحي + مسائي</option>'+opts(SHIFTS,v.shift||"")+'</select>';
       h+='<select class="full" name="stage"><option value="">كل المراحل</option>';
       STAGES.forEach(function(s,i){h+='<option value="'+(i+1)+'"'+(v.stage==String(i+1)?" selected":"")+'>'+s+'</option>'});
       h+='</select>';
@@ -1476,7 +1479,7 @@ $("view").onclick=function(e){var gt=e.target.closest&&e.target.closest("[data-g
   else if(d.signup){S.signupMode=!S.signupMode;render()}
   else if(d.forgot){forgot()}
   else if(d.addc!==undefined){S.addOpen=d.addc==="1";render()}
-  else if(d.reg){S.regOpen=true;S.reg={fac:ME.fac||facOf(ME.dept),dept:ME.dept||"",stage:ME.stage||"",grp:ME.grp||""};render()}
+  else if(d.reg){S.regOpen=true;S.reg={fac:ME.fac||facOf(ME.dept),dept:ME.dept||"",stage:ME.stage||"",grp:ME.grp||"",shift:ME.shift||""};render()}
   else if(d.regc){S.regOpen=false;S.reg=null;render()}
   var ab=e.target.closest&&e.target.closest("[data-att]");if(ab){var ap=ab.dataset.att.split(":");S.attMarks[ap[0]]=S.attMarks[ap[0]]===ap[1]?"":ap[1];S.attSaved=false;render();return}
   if(e.target.id==="saveAtt"){saveAttendance();return}
@@ -1486,7 +1489,7 @@ $("view").onclick=function(e){var gt=e.target.closest&&e.target.closest("[data-g
   var da=e.target.closest&&e.target.closest("[data-delatt]");if(da){var aid=da.dataset.delatt;twoTap("delatt"+aid,function(){if(db)db.collection("attendance").doc(aid).delete().then(function(){toast("تم حذف سجل الحضور");logActivity("delete_attendance","حذف سجل حضور")}).catch(fail)});return}
   var dl=e.target.closest&&e.target.closest("[data-dellog]");if(dl){var lid=dl.dataset.dellog;twoTap("dellog"+lid,function(){if(db)db.collection("activityLog").doc(lid).delete().then(function(){toast("تم حذف النشاط")}).catch(fail)});return}
 };
-$("view").onchange=function(e){var i=e.target.id,fm=e.target.form;if(fm&&fm.dataset.f==="rep"){var el0=fm.elements;S.rr={name:el0["name"].value,dept:el0.dept.value,stage:el0.stage.value,grp:el0.grp.value};if(e.target.name==="stage")S.rr.grp="";render();return}if(fm&&fm.dataset.f==="reg"){var el=fm.elements;S.reg={fac:el.fac.value,dept:el.dept.value,stage:el.stage.value,grp:el.grp.value};if(e.target.name==="fac")S.reg.dept=depsOf(S.reg.fac).length?"":S.reg.fac;if(e.target.name==="stage")S.reg.grp="";render();return}if(i==="fd"||i==="fs"||i==="fg"){FL[{fd:"dept",fs:"stage",fg:"grp"}[i]]=e.target.value;try{localStorage.setItem("fl",JSON.stringify(FL))}catch(x){}render()}if(i==="attDate"){S.attDate=e.target.value;S.attMarks={};S.attSaved=false;render()}if(i==="attStage"){S.attStage=e.target.value;S.attMarks={};S.attSaved=false;render()}if(i==="attGrp"){S.attGrp=e.target.value;S.attMarks={};S.attSaved=false;render()}if(e.target.name==="subject"&&e.target.tagName==="SELECT"){var oth=document.getElementById("subjectOther");if(oth){oth.style.display=e.target.value==="__other"?"block":"none";if(e.target.value==="__other")oth.focus()}}if(fm&&fm.dataset.f==="lectures"&&(e.target.name==="dept"||e.target.name==="stage")){var ls=fm.elements.stage?fm.elements.stage.value:"";var ld=fm.elements.dept?fm.elements.dept.value:"";var lg=fm.elements.grp;if(lg&&lg.tagName==="SELECT"){var go=groupsOf(ls,ld);lg.innerHTML='<option value="">كل الكروبات</option>'+opts(go,"");}}};
+$("view").onchange=function(e){var i=e.target.id,fm=e.target.form;if(fm&&fm.dataset.f==="rep"){var el0=fm.elements;S.rr={name:el0["name"].value,dept:el0.dept.value,stage:el0.stage.value,grp:el0.grp.value,shift:el0.shift?el0.shift.value:""};if(e.target.name==="stage")S.rr.grp="";render();return}if(fm&&fm.dataset.f==="reg"){var el=fm.elements;S.reg={fac:el.fac.value,dept:el.dept.value,stage:el.stage.value,grp:el.grp.value,shift:el.shift?el.shift.value:""};if(e.target.name==="fac")S.reg.dept=depsOf(S.reg.fac).length?"":S.reg.fac;if(e.target.name==="stage")S.reg.grp="";render();return}if(i==="fd"||i==="fs"||i==="fg"||i==="fsh"){FL[{fd:"dept",fs:"stage",fg:"grp",fsh:"shift"}[i]]=e.target.value;try{localStorage.setItem("fl",JSON.stringify(FL))}catch(x){}render()}if(i==="attDate"){S.attDate=e.target.value;S.attMarks={};S.attSaved=false;render()}if(i==="attStage"){S.attStage=e.target.value;S.attMarks={};S.attSaved=false;render()}if(i==="attGrp"){S.attGrp=e.target.value;S.attMarks={};S.attSaved=false;render()}if(e.target.name==="subject"&&e.target.tagName==="SELECT"){var oth=document.getElementById("subjectOther");if(oth){oth.style.display=e.target.value==="__other"?"block":"none";if(e.target.value==="__other")oth.focus()}}if(fm&&fm.dataset.f==="lectures"&&(e.target.name==="dept"||e.target.name==="stage")){var ls=fm.elements.stage?fm.elements.stage.value:"";var ld=fm.elements.dept?fm.elements.dept.value:"";var lg=fm.elements.grp;if(lg&&lg.tagName==="SELECT"){var go=groupsOf(ls,ld);lg.innerHTML='<option value="">كل الكروبات</option>'+opts(go,"");}}};
 
 $("view").onsubmit=function(e){
   e.preventDefault();var f=e.target,col=f.dataset.f,o={};
@@ -1543,7 +1546,7 @@ $("view").onsubmit=function(e){
     add("students",o);return;
   }
   if(col==="notes"){o.ts=Date.now();if(MYUID)o.uid=MYUID}
-  if(col==="notes"&&S.view==="rep"){o.stage=REPINFO.stage||ME.stage||"";o.grp=o.target==="stage"?"":(REPINFO.grp||ME.grp||"");delete o.target;o.dept=REPINFO.dept||ME.dept||"";o.from=repLabel()}
+  if(col==="notes"&&S.view==="rep"){o.stage=REPINFO.stage||ME.stage||"";o.grp=o.target==="stage"?"":(REPINFO.grp||ME.grp||"");delete o.target;o.dept=REPINFO.dept||ME.dept||"";o.shift=REPINFO.shift||ME.shift||"";o.from=repLabel()}
   else if((col==="notes"||col==="exams")&&MYNAME)o[col==="notes"?"from":"by"]=MYNAME;
   if(col==="courses")S.addOpen=false;
   if(col==="notes"){
@@ -1575,7 +1578,7 @@ $("view").onsubmit=function(e){
   }
   if(col==="lectures"){
     if(o.subject==="__other"){var ov=document.getElementById("subjectOther");o.subject=ov?ov.value.trim():"";if(!o.subject){toast("اكتب اسم المادة");return}}
-    if(S.view==="rep"){o.stage=REPINFO.stage||"";o.grp=REPINFO.grp||"";o.dept=REPINFO.dept||"";o.by=repLabel()}
+    if(S.view==="rep"){o.stage=REPINFO.stage||"";o.grp=REPINFO.grp||"";o.dept=REPINFO.dept||"";o.shift=REPINFO.shift||"";o.by=repLabel()}
     else{if(MYNAME)o.by=MYNAME;if(!o.dept)o.dept=""}
     o.uid=MYUID;o.ts=Date.now();
     var lecIn=$("lecFile");
