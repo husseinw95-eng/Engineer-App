@@ -904,23 +904,50 @@ function quickCards(){
   h+='</div></div>';
   return h;
 }
+function lecCard(l){
+  var canDel=REAL==="dev"||REAL==="head"||(REAL==="prof"&&l.uid===MYUID)||(REAL==="rep"&&l.uid===MYUID);
+  var canEdit=REAL==="dev"||(REAL==="prof"&&l.uid===MYUID)||(REAL==="rep"&&l.uid===MYUID);
+  var h='<div class="card"><div class="row"><div><div class="t">📄 '+esc(l.title)+tg(l)+'</div>';
+  h+='<div class="m">'+(l.by?esc(l.by):"")+(l.ts?" · "+new Date(l.ts).toLocaleDateString("ar",{day:"numeric",month:"short"}):"")+'</div></div>';
+  h+='<div>'+(canEdit?'<button class="x" data-e="lectures" data-id="'+esc(l.id)+'" style="font-size:13px">✏️</button>':'')+(canDel?delBtn("lectures",l.id):"")+'</div></div>';
+  if(l.chunked){h+='<div style="margin-top:8px"><button onclick="loadChunkedLecture(\''+esc(l.id)+'\',\''+esc(l.fileName||"محاضرة.pdf")+'\')" style="display:inline-flex;align-items:center;gap:8px;padding:10px 16px;background:linear-gradient(135deg,#b45309,#92400e);color:#fff;border-radius:10px;border:none;cursor:pointer;font-weight:700;font-size:14px"><span style="font-size:22px">📥</span> تحميل '+esc(l.fileName||"PDF")+'</button></div>';}else if(l.file){h+='<div style="margin-top:8px"><a href="'+esc(l.file)+'" target="_blank" rel="noopener"'+(l.file.indexOf("data:")===0?' download="'+esc(l.fileName||"محاضرة.pdf")+'"':"")+' style="display:inline-flex;align-items:center;gap:8px;padding:10px 16px;background:linear-gradient(135deg,#b45309,#92400e);color:#fff;border-radius:10px;text-decoration:none;font-weight:700;font-size:14px"><span style="font-size:22px">📥</span> تحميل '+esc(l.fileName||"PDF")+'</a></div>';}
+  h+='</div>';
+  return h;
+}
 function lecturesView(){
   var h="";
   if(can("lectures")){
     var ed=S.edit&&S.edit.col==="lectures"?S.lectures.filter(function(x){return x.id===S.edit.id})[0]:null;
     var v=ed||{};
+    var myStage=S.view==="rep"?REPINFO.stage:"";
+    var myDept=S.view==="rep"?(REPINFO.dept||""):"";
+    var subjs=[];
+    S.courses.forEach(function(c){
+      var nm=c.course||c.name||"";
+      if(!nm)return;
+      if(myStage&&c.stage&&c.stage!==myStage)return;
+      if(myDept&&c.dept&&c.dept!==myDept)return;
+      if(subjs.indexOf(nm)<0)subjs.push(nm);
+    });
+    subjs.sort();
     h+='<div class="card"><div class="t" style="margin-bottom:8px">'+(ed?"✏️ تعديل":"📤 رفع")+" محاضرة</div>";
     h+='<form class="add" data-f="lectures">';
-    h+='<input class="full" name="title" placeholder="عنوان المحاضرة (مثل: محاضرة قواعد البيانات الفصل 3)" value="'+esc(v.title||"")+'" required>';
-    h+='<input class="full" name="subject" placeholder="اسم المادة" value="'+esc(v.subject||"")+'" required>';
+    h+='<input class="full" name="title" placeholder="عنوان المحاضرة (مثل: الفصل 3 - قواعد البيانات)" value="'+esc(v.title||"")+'" required>';
+    h+='<select class="full" name="subject" required><option value="">— اختر المادة —</option>';
+    subjs.forEach(function(s){h+='<option'+(v.subject===s?' selected':'')+'>'+esc(s)+'</option>'});
+    h+='<option value="__other">أخرى (كتابة يدوية)</option></select>';
+    h+='<input class="full" name="subjectOther" id="subjectOther" placeholder="اكتب اسم المادة" value="" style="display:none">';
     if(S.view==="rep"){
       h+='<input type="hidden" name="stage" value="'+esc(REPINFO.stage||"")+'">';
       h+='<input type="hidden" name="grp" value="'+esc(REPINFO.grp||"")+'">';
+      h+='<input type="hidden" name="dept" value="'+esc(REPINFO.dept||"")+'">';
     }else{
+      h+='<select class="full" name="dept"><option value="">— اختر القسم —</option>'+deptGroups(v.dept||"")+'</select>';
       h+='<select class="full" name="stage"><option value="">كل المراحل</option>';
       STAGES.forEach(function(s,i){h+='<option value="'+(i+1)+'"'+(v.stage==String(i+1)?" selected":"")+'>'+s+'</option>'});
       h+='</select>';
-      h+='<input class="full" name="grp" placeholder="الكروب (اختياري)" value="'+esc(v.grp||"")+'">';
+      var lecGrps=groupsOf(v.stage||"",v.dept||"");
+      h+='<select class="full" name="grp"><option value="">كل الكروبات</option>'+opts(lecGrps,v.grp||"")+'</select>';
     }
     h+='<div class="full"><label class="m" style="display:block;margin-bottom:4px">📎 ملف PDF</label>';
     h+='<input type="file" id="lecFile" accept="application/pdf" style="width:100%;padding:6px;border:2px dashed var(--bd);border-radius:10px;background:var(--bg);font-size:13px"'+(ed?"":' required')+'>';
@@ -932,15 +959,20 @@ function lecturesView(){
   }
   var all=S.lectures.filter(match);
   if(!all.length)return h+'<div class="empty">لا توجد محاضرات مرفوعة بعد.</div>';
+  var bySubj={};var noSubj=[];
   all.forEach(function(l){
-    var canDel=REAL==="dev"||REAL==="head"||(REAL==="prof"&&l.uid===MYUID)||(REAL==="rep"&&l.uid===MYUID);
-    var canEdit=REAL==="dev"||(REAL==="prof"&&l.uid===MYUID)||(REAL==="rep"&&l.uid===MYUID);
-    h+='<div class="card"><div class="row"><div><div class="t">📄 '+esc(l.title)+tg(l)+'</div>';
-    h+='<div class="m">'+esc(l.subject||"")+(l.by?" · "+esc(l.by):"")+(l.ts?" · "+new Date(l.ts).toLocaleDateString("ar",{day:"numeric",month:"short"}):"")+'</div></div>';
-    h+='<div>'+(canEdit?'<button class="x" data-e="lectures" data-id="'+esc(l.id)+'" style="font-size:13px">✏️</button>':'')+(canDel?delBtn("lectures",l.id):"")+'</div></div>';
-    if(l.chunked){h+='<div style="margin-top:8px"><button onclick="loadChunkedLecture(\''+esc(l.id)+'\',\''+esc(l.fileName||"محاضرة.pdf")+'\')" style="display:inline-flex;align-items:center;gap:8px;padding:10px 16px;background:linear-gradient(135deg,#b45309,#92400e);color:#fff;border-radius:10px;border:none;cursor:pointer;font-weight:700;font-size:14px"><span style="font-size:22px">📥</span> تحميل '+esc(l.fileName||"PDF")+'</button></div>';}else if(l.file){h+='<div style="margin-top:8px"><a href="'+esc(l.file)+'" target="_blank" rel="noopener"'+(l.file.indexOf("data:")===0?' download="'+esc(l.fileName||"محاضرة.pdf")+'"':"")+' style="display:inline-flex;align-items:center;gap:8px;padding:10px 16px;background:linear-gradient(135deg,#b45309,#92400e);color:#fff;border-radius:10px;text-decoration:none;font-weight:700;font-size:14px"><span style="font-size:22px">📥</span> تحميل '+esc(l.fileName||"PDF")+'</a></div>';}
+    var s=l.subject||"";
+    if(!s){noSubj.push(l);return}
+    if(!bySubj[s])bySubj[s]=[];
+    bySubj[s].push(l);
+  });
+  var skeys=Object.keys(bySubj).sort();
+  skeys.forEach(function(subj){
+    h+='<div style="margin-top:14px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;padding:8px 12px;background:var(--pr2);border-radius:12px"><span style="font-size:18px">📚</span><span style="font-weight:800;color:var(--pr);font-size:15px">'+esc(subj)+'</span><span style="font-size:12px;color:var(--mu);margin-inline-start:auto">'+bySubj[subj].length+' محاضرة</span></div>';
+    bySubj[subj].forEach(function(l){h+=lecCard(l)});
     h+='</div>';
   });
+  if(noSubj.length){noSubj.forEach(function(l){h+=lecCard(l)})}
   return h;
 }
 function attendanceView(){
@@ -1454,7 +1486,8 @@ $("view").onclick=function(e){var gt=e.target.closest&&e.target.closest("[data-g
   var da=e.target.closest&&e.target.closest("[data-delatt]");if(da){var aid=da.dataset.delatt;twoTap("delatt"+aid,function(){if(db)db.collection("attendance").doc(aid).delete().then(function(){toast("تم حذف سجل الحضور");logActivity("delete_attendance","حذف سجل حضور")}).catch(fail)});return}
   var dl=e.target.closest&&e.target.closest("[data-dellog]");if(dl){var lid=dl.dataset.dellog;twoTap("dellog"+lid,function(){if(db)db.collection("activityLog").doc(lid).delete().then(function(){toast("تم حذف النشاط")}).catch(fail)});return}
 };
-$("view").onchange=function(e){var i=e.target.id,fm=e.target.form;if(fm&&fm.dataset.f==="rep"){var el0=fm.elements;S.rr={name:el0["name"].value,dept:el0.dept.value,stage:el0.stage.value,grp:el0.grp.value};if(e.target.name==="stage")S.rr.grp="";render();return}if(fm&&fm.dataset.f==="reg"){var el=fm.elements;S.reg={fac:el.fac.value,dept:el.dept.value,stage:el.stage.value,grp:el.grp.value};if(e.target.name==="fac")S.reg.dept=depsOf(S.reg.fac).length?"":S.reg.fac;if(e.target.name==="stage")S.reg.grp="";render();return}if(i==="fd"||i==="fs"||i==="fg"){FL[{fd:"dept",fs:"stage",fg:"grp"}[i]]=e.target.value;try{localStorage.setItem("fl",JSON.stringify(FL))}catch(x){}render()}if(i==="attDate"){S.attDate=e.target.value;S.attMarks={};S.attSaved=false;render()}if(i==="attStage"){S.attStage=e.target.value;S.attMarks={};S.attSaved=false;render()}if(i==="attGrp"){S.attGrp=e.target.value;S.attMarks={};S.attSaved=false;render()}};
+$("view").onchange=function(e){var i=e.target.id,fm=e.target.form;if(fm&&fm.dataset.f==="rep"){var el0=fm.elements;S.rr={name:el0["name"].value,dept:el0.dept.value,stage:el0.stage.value,grp:el0.grp.value};if(e.target.name==="stage")S.rr.grp="";render();return}if(fm&&fm.dataset.f==="reg"){var el=fm.elements;S.reg={fac:el.fac.value,dept:el.dept.value,stage:el.stage.value,grp:el.grp.value};if(e.target.name==="fac")S.reg.dept=depsOf(S.reg.fac).length?"":S.reg.fac;if(e.target.name==="stage")S.reg.grp="";render();return}if(i==="fd"||i==="fs"||i==="fg"){FL[{fd:"dept",fs:"stage",fg:"grp"}[i]]=e.target.value;try{localStorage.setItem("fl",JSON.stringify(FL))}catch(x){}render()}if(i==="attDate"){S.attDate=e.target.value;S.attMarks={};S.attSaved=false;render()}if(i==="attStage"){S.attStage=e.target.value;S.attMarks={};S.attSaved=false;render()}if(i==="attGrp"){S.attGrp=e.target.value;S.attMarks={};S.attSaved=false;render()}if(e.target.name==="subject"&&e.target.tagName==="SELECT"){var oth=document.getElementById("subjectOther");if(oth){oth.style.display=e.target.value==="__other"?"block":"none";if(e.target.value==="__other")oth.focus()}}if(fm&&fm.dataset.f==="lectures"&&(e.target.name==="dept"||e.target.name==="stage")){var ls=fm.elements.stage?fm.elements.stage.value:"";var ld=fm.elements.dept?fm.elements.dept.value:"";var lg=fm.elements.grp;if(lg&&lg.tagName==="SELECT"){var go=groupsOf(ls,ld);lg.innerHTML='<option value="">كل الكروبات</option>'+opts(go,"");}}};
+
 $("view").onsubmit=function(e){
   e.preventDefault();var f=e.target,col=f.dataset.f,o={};
   Array.prototype.forEach.call(f.elements,function(x){if(x.name)o[x.name]=x.value.trim()});
@@ -1541,8 +1574,9 @@ $("view").onsubmit=function(e){
     }
   }
   if(col==="lectures"){
+    if(o.subject==="__other"){var ov=document.getElementById("subjectOther");o.subject=ov?ov.value.trim():"";if(!o.subject){toast("اكتب اسم المادة");return}}
     if(S.view==="rep"){o.stage=REPINFO.stage||"";o.grp=REPINFO.grp||"";o.dept=REPINFO.dept||"";o.by=repLabel()}
-    else if(MYNAME)o.by=MYNAME;
+    else{if(MYNAME)o.by=MYNAME;if(!o.dept)o.dept=""}
     o.uid=MYUID;o.ts=Date.now();
     var lecIn=$("lecFile");
     if(lecIn&&lecIn.files&&lecIn.files[0]){
