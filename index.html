@@ -405,7 +405,7 @@ function regView(){
 }
 function meBar(){return'<div class="card row" style="align-items:center"><div><div class="t">🎓 '+esc(ME.dept||"")+(ME.shift?' · '+esc(ME.shift):'')+'</div><div class="m">المرحلة '+esc(ME.stage)+(ME.grp?' · '+esc(ME.grp):'')+'</div></div><button class="x" data-reg="1" style="font-size:14px">✏️ تغيير</button></div>'}
 setTimeout(function(){if(!S.ready){S.ready=true;render()}},3000);
-function match(x){var f=S.role==="student"?ME:FL;return(!f.dept||!x.dept||x.dept===f.dept)&&(!f.stage||!x.stage||x.stage===f.stage)&&(!f.grp||!x.grp||x.grp===f.grp||f.grp.charAt(0)===x.grp||x.grp.charAt(0)===f.grp)&&(!f.shift||!x.shift||x.shift===f.shift)}
+function match(x){var f=S.role==="student"?ME:FL;return(!f.dept||!x.dept||x.dept===f.dept)&&(!f.stage||!x.stage||x.stage===f.stage)&&(!f.grp||!x.grp||x.grp===f.grp||f.grp.charAt(0)===x.grp||x.grp.charAt(0)===f.grp)&&(!f.shift||x.shift===f.shift)}
 function depts(){var a=[];["courses","exams","notes"].forEach(function(c){S[c].forEach(function(x){if(x.dept&&a.indexOf(x.dept)<0)a.push(x.dept)})});return a}
 function opts(list,sel){return list.map(function(s){return'<option'+(sel===s?" selected":"")+'>'+esc(s)+'</option>'}).join("")}
 function groups(){var a=[];S.courses.forEach(function(x){if(x.grp&&(!FL.dept||x.dept===FL.dept)&&(!FL.stage||x.stage===FL.stage)&&(!FL.shift||!x.shift||x.shift===FL.shift)&&a.indexOf(x.grp)<0)a.push(x.grp)});return a.sort()}
