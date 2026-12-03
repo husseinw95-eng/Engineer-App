@@ -1,8 +1,8 @@
-var C="jamati-v16";
+var C="jamati-v17";
 self.addEventListener("install",function(){self.skipWaiting()});
-self.addEventListener("activate",function(e){e.waitUntil(caches.keys().then(function(k){return Promise.all(k.filter(function(x){return x!==C}).map(function(x){return caches.delete(x)}))}).then(function(){return self.clients.claim()}))});
+self.addEventListener("activate",function(e)
+{e.waitUntil(caches.keys().then(function(k){return
+Promise.all(k.filter(function(x){return x!==C}).map(function(x){return
+caches.delete(x)}))}).then(function(){return self.clients.claim()}))});
 self.addEventListener("fetch",function(e){
-  var u=new URL(e.request.url);
-  if(e.request.method!=="GET"||!(u.origin===location.origin||u.hostname==="www.gstatic.com"))return;
-  e.respondWith(fetch(e.request).then(function(r){var c=r.clone();caches.open(C).then(function(x){x.put(e.request,c)});return r}).catch(function(){return caches.match(e.request)}));
-});
+e.respondWith(caches.match(e.request).then(function(r){return r||fetch(e.request).then(function(res){if(res&&res.status===200&&res.type==="basic"){var c=res.clone();caches.open(C).then(function(cache){cache.put(e.request,c)})}return res})}))});
