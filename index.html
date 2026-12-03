@@ -439,12 +439,94 @@ function courseCard(c,today){
   var live=today&&c.start<=hm&&hm<c.end,lab=c.kind==="عملي";
   return'<div class="lec'+(lab?" lab":"")+'" style="--c:'+ccol(c.name)+'"><div class="tm"><b>'+esc(c.start)+'</b><span>'+esc(c.end)+'</span></div><div class="bd"><div class="t">'+esc(c.name)+tg(c)+(live?'<span class="now">الآن</span>':"")+'</div><div class="m">'+(c.kind?'<span class="kd">'+esc(c.kind)+'</span>':"")+esc(c.prof||"")+(c.room?" · قاعة "+esc(c.room):"")+'</div></div><div class="ac">'+acts("courses",c.id)+'</div></div>';
 }
+S.impSched=false;S.impSchedRows=[];
+function importSchedForm(){
+  var h='<div class="card" style="border:2px solid var(--pr);padding:14px"><div class="t" style="margin-bottom:8px">📥 استيراد جدول من Excel</div>';
+  h+='<div class="m" style="margin-bottom:10px">ارفع ملف Excel يحتوي على الجدول. يتم قراءة الأعمدة تلقائياً:<br><b>اسم المادة، اليوم، البداية، النهاية، القاعة، الأستاذ، النوع، الكروب</b></div>';
+  h+='<input type="file" id="schedFile" accept=".xlsx,.xls,.csv" style="width:100%;padding:10px;border:2px dashed var(--bd);border-radius:10px;background:var(--bg);cursor:pointer;margin-bottom:8px">';
+  h+='<div id="schedStatus" class="m" style="margin-bottom:8px"></div>';
+  h+='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">';
+  h+='<select id="impDept" style="flex:1;min-width:120px"><option value="">القسم (اختياري)</option>'+deptGroups("")+'</select>';
+  h+='<select id="impStage" style="flex:1;min-width:100px"><option value="">المرحلة</option>'+opts(STAGES,"")+'</select>';
+  h+='<select id="impShift" style="flex:1;min-width:100px"><option value="">نوع الدراسة</option>'+opts(SHIFTS,"")+'</select>';
+  h+='</div>';
+  h+='<div id="schedPreview"></div>';
+  h+='<div style="display:flex;gap:8px;margin-top:8px"><button class="go" id="btnImportSched" disabled style="flex:1">📥 استيراد الجدول</button>';
+  h+='<button class="go" data-impschedclose="1" style="flex:1;background:var(--mu)">إلغاء</button></div>';
+  h+='</div>';
+  return h;
+}
+function parseSchedFile(file){
+  var st=$("schedStatus"),prev=$("schedPreview");
+  if(!file){st.textContent="";return}
+  var ext=file.name.split(".").pop().toLowerCase();
+  st.textContent="⏳ جاري قراءة الملف...";
+  var dayMap={"السبت":6,"الاحد":0,"الأحد":0,"احد":0,"أحد":0,"الاثنين":1,"اثنين":1,"الثلاثاء":2,"ثلاثاء":2,"الاربعاء":3,"الأربعاء":3,"اربعاء":3,"أربعاء":3,"الخميس":4,"خميس":4,"الجمعة":5,"جمعة":5,"سبت":6,"sat":6,"sun":0,"mon":1,"tue":2,"wed":3,"thu":4,"fri":5,"saturday":6,"sunday":0,"monday":1,"tuesday":2,"wednesday":3,"thursday":4,"friday":5};
+  var nameKeys=["المادة","اسم المادة","مادة","اسم","subject","course","name"];
+  var dayKeys=["اليوم","يوم","day"];
+  var startKeys=["البداية","بداية","من","start","from","begin"];
+  var endKeys=["النهاية","نهاية","الى","إلى","end","to"];
+  var roomKeys=["القاعة","قاعة","room","hall"];
+  var profKeys=["الأستاذ","الاستاذ","أستاذ","استاذ","مدرس","prof","teacher","instructor"];
+  var kindKeys=["النوع","نوع","type","kind"];
+  var grpKeys=["الكروب","الشعبة","كروب","شعبة","group","section"];
+  function findCol(headers,keys){for(var i=0;i<headers.length;i++){var h=headers[i].trim().toLowerCase();for(var j=0;j<keys.length;j++){if(h===keys[j]||h.indexOf(keys[j])>=0)return i}}return-1}
+  function parseTime(v){if(!v)return"";v=String(v).trim();if(/^\d{1,2}:\d{2}/.test(v))return v.slice(0,5);if(typeof v==="number"){var h=Math.floor(v*24),m=Math.round((v*24-h)*60);return(h<10?"0":"")+h+":"+(m<10?"0":"")+m}return v}
+  function parseDay(v){if(v===undefined||v===null||v==="")return-1;v=String(v).trim().toLowerCase();if(dayMap[v]!==undefined)return dayMap[v];for(var k in dayMap){if(v.indexOf(k)>=0)return dayMap[k]}return-1}
+  function readSheet(wb){
+    var rows=[];
+    wb.SheetNames.forEach(function(sn){
+      var ws=wb.Sheets[sn];var data=XLSX.utils.sheet_to_json(ws,{header:1,defval:""});
+      if(data.length<2)return;
+      var hdr=data[0].map(function(x){return String(x||"")});
+      var ni=findCol(hdr,nameKeys),di=findCol(hdr,dayKeys),si=findCol(hdr,startKeys),ei=findCol(hdr,endKeys),ri=findCol(hdr,roomKeys),pi=findCol(hdr,profKeys),ki=findCol(hdr,kindKeys),gi=findCol(hdr,grpKeys);
+      if(ni<0){for(var c=0;c<hdr.length;c++){if(/[؀-ۿ]/.test(hdr[c])&&hdr[c].length>2){ni=c;break}}}
+      if(ni<0)return;
+      var lastDay=-1;
+      for(var r=1;r<data.length;r++){
+        var row=data[r];if(!row||!row.length)continue;
+        var nm=String(row[ni]||"").trim();if(!nm||nm.length<2)continue;
+        var day=di>=0?parseDay(row[di]):-1;
+        if(day<0&&lastDay>=0)day=lastDay;
+        if(day>=0)lastDay=day;
+        rows.push({name:nm,day:day>=0?day:0,start:si>=0?parseTime(row[si]):"",end:ei>=0?parseTime(row[ei]):"",room:ri>=0?String(row[ri]||"").trim():"",prof:pi>=0?String(row[pi]||"").trim():"",kind:ki>=0?String(row[ki]||"").trim():"",grp:gi>=0?String(row[gi]||"").trim():""});
+      }
+    });
+    return rows;
+  }
+  var reader=new FileReader();
+  reader.onload=function(){
+    try{
+      var wb;
+      if(ext==="csv"){
+        var txt=reader.result;
+        wb=XLSX.read(txt,{type:"string"});
+      }else{
+        wb=XLSX.read(reader.result,{type:"array"});
+      }
+      var rows=readSheet(wb);
+      S.impSchedRows=rows;
+      if(!rows.length){st.textContent="❌ لم يتم العثور على بيانات جدول";$("btnImportSched").disabled=true;return}
+      st.textContent="✅ تم استخراج "+rows.length+" محاضرة";
+      $("btnImportSched").disabled=false;
+      var ph='<div style="max-height:200px;overflow-y:auto;border:1px solid var(--bd);border-radius:8px;font-size:12px"><table style="width:100%;border-collapse:collapse"><tr style="background:var(--pr);color:#fff"><th style="padding:4px">المادة</th><th>اليوم</th><th>البداية</th><th>النهاية</th><th>القاعة</th></tr>';
+      rows.forEach(function(r){ph+='<tr style="border-bottom:1px solid var(--bd)"><td style="padding:4px">'+esc(r.name)+'</td><td>'+DAYS[r.day]+'</td><td>'+esc(r.start)+'</td><td>'+esc(r.end)+'</td><td>'+esc(r.room)+'</td></tr>'});
+      ph+='</table></div>';
+      prev.innerHTML=ph;
+    }catch(e){st.textContent="❌ خطأ: "+e.message;$("btnImportSched").disabled=true}
+  };
+  if(ext==="csv")reader.readAsText(file);else reader.readAsArrayBuffer(file);
+}
 function schedView(){
   var cs=S.courses.filter(match),h="",today=new Date().getDay();
   var editing=S.edit&&S.edit.col==="courses";
   if(can("courses")){
     if(S.addOpen||editing)h+=formHtml("courses")+(editing?"":'<button class="go" data-addc="0" style="background:var(--mu);margin:2px 0 10px">إغلاق النموذج</button>');
     else h+='<button class="go" data-addc="1" style="margin:2px 0 10px">+ إضافة محاضرة</button>';
+  }
+  if(REAL==="dev"||REAL==="head"||REAL==="prof"){
+    if(S.impSched)h+=importSchedForm();
+    else h+='<button class="go" data-impsched="1" style="margin:2px 0 10px;background:linear-gradient(135deg,#059669,#047857)">📥 استيراد جدول من Excel</button>';
   }
   if(REAL==="dev"||REAL==="head"){
     var allCs=S.courses.filter(match);
@@ -1483,11 +1565,31 @@ $("view").onclick=function(e){var gt=e.target.closest&&e.target.closest("[data-g
   else if(d.notif){try{Notification.requestPermission().then(function(){saveFcmToken();render()})}catch(x){}}
   else if(d.signup){S.signupMode=!S.signupMode;render()}
   else if(d.forgot){forgot()}
+  else if(d.impsched){S.impSched=true;S.impSchedRows=[];render();setTimeout(function(){var fi=$("schedFile");if(fi)fi.onchange=function(){parseSchedFile(fi.files[0])}},100)}
+  else if(d.impschedclose){S.impSched=false;S.impSchedRows=[];render()}
   else if(d.bulkshift){var sv=d.bulkshift;var targets=S.courses.filter(match);if(!targets.length){toast("لا توجد محاضرات للتحديث");return}if(!confirm("تخصيص "+targets.length+" محاضرة كـ "+sv+"؟"))return;var b=db.batch();targets.forEach(function(c){b.update(db.collection("courses").doc(c.id),{shift:sv})});b.commit().then(function(){toast("✅ تم تحديث "+targets.length+" محاضرة إلى "+sv);logActivity("bulk_shift","تخصيص "+targets.length+" محاضرة "+sv)}).catch(fail)}
   else if(d.addc!==undefined){S.addOpen=d.addc==="1";render()}
   else if(d.reg){S.regOpen=true;S.reg={fac:ME.fac||facOf(ME.dept),dept:ME.dept||"",stage:ME.stage||"",grp:ME.grp||"",shift:ME.shift||""};render()}
   else if(d.regc){S.regOpen=false;S.reg=null;render()}
   var ab=e.target.closest&&e.target.closest("[data-att]");if(ab){var ap=ab.dataset.att.split(":");S.attMarks[ap[0]]=S.attMarks[ap[0]]===ap[1]?"":ap[1];S.attSaved=false;render();return}
+  if(e.target.id==="btnImportSched"){
+    var rows=S.impSchedRows;if(!rows||!rows.length){toast("لا توجد بيانات للاستيراد");return}
+    var dept=$("impDept")?$("impDept").value:"";
+    var stage=$("impStage")?$("impStage").value:"";
+    var shift=$("impShift")?$("impShift").value:"";
+    if(!confirm("استيراد "+rows.length+" محاضرة؟"))return;
+    toast("⏳ جاري الاستيراد...");
+    var b=db.batch(),n=0;
+    rows.forEach(function(r){
+      var doc=db.collection("courses").doc();
+      var obj={name:r.name,day:r.day,start:r.start||"",end:r.end||"",room:r.room||"",prof:r.prof||"",kind:r.kind||"",grp:r.grp||""};
+      if(dept)obj.dept=dept;if(stage)obj.stage=stage;if(shift)obj.shift=shift;
+      b.set(doc,obj);n++;
+      if(n%400===0){b.commit();b=db.batch()}
+    });
+    b.commit().then(function(){toast("✅ تم استيراد "+rows.length+" محاضرة بنجاح");logActivity("import_schedule","استيراد "+rows.length+" محاضرة من Excel");S.impSched=false;S.impSchedRows=[];render()}).catch(fail);
+    return;
+  }
   if(e.target.id==="saveAtt"){saveAttendance();return}
   if(e.target.id==="exportAtt"){exportAttendance();return}
   if(e.target.id==="sendChat"){sendChatMsg();return}
