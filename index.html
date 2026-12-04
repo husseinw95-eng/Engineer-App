@@ -181,7 +181,7 @@ html,body{overflow-x:hidden}
 <script src="firebase-config.js"></script>
 <script>
 var DAYS=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
-var S={role:"student",tab:"home",courses:[],exams:[],notes:[]};
+var S={role:"student",tab:"home",courses:[],exams:[],notes:[],openSubj:""};
 var $=function(i){return document.getElementById(i)};
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function seenGet(c){try{var v=localStorage.getItem("seen_"+c);return v===null?null:JSON.parse(v)}catch(e){return null}}
@@ -1065,8 +1065,9 @@ function lecturesView(){
   });
   var skeys=Object.keys(bySubj).sort();
   skeys.forEach(function(subj){
-    h+='<div style="margin-top:14px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;padding:8px 12px;background:var(--pr2);border-radius:12px"><span style="font-size:18px">📚</span><span style="font-weight:800;color:var(--pr);font-size:15px">'+esc(subj)+'</span><span style="font-size:12px;color:var(--mu);margin-inline-start:auto">'+bySubj[subj].length+' محاضرة</span></div>';
-    bySubj[subj].forEach(function(l){h+=lecCard(l)});
+    var isOpen=S.openSubj===subj;
+    h+='<div style="margin-top:14px"><div data-lecsubj="'+esc(subj)+'" style="display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--pr2);border-radius:12px;cursor:pointer;user-select:none"><span style="font-size:18px">📚</span><span style="font-weight:800;color:var(--pr);font-size:15px;flex:1">'+esc(subj)+'</span><span style="font-size:12px;color:var(--mu)">'+bySubj[subj].length+' محاضرة</span><span style="font-size:14px;transition:transform .2s;transform:rotate('+(isOpen?'90':'0')+'deg);margin-inline-start:6px">◀</span></div>';
+    if(isOpen){bySubj[subj].forEach(function(l){h+=lecCard(l)})}
     h+='</div>';
   });
   if(noSubj.length){noSubj.forEach(function(l){h+=lecCard(l)})}
@@ -1550,6 +1551,7 @@ $("view").onclick=function(e){var gt=e.target.closest&&e.target.closest("[data-g
   var eg=e.target.closest&&e.target.closest("[data-expgrp]");if(eg){e.stopPropagation();exportGroup(eg.dataset.expgrp);return}
   var dg=e.target.closest&&e.target.closest("[data-delgrp]");if(dg){e.stopPropagation();var gk=dg.dataset.delgrp;twoTap("delgrp"+gk,function(){if(!db)return;var parts=gk.split("|||");var st=parts[0],gr=parts[1];var ids=S.students.filter(function(s){return s.stage===st&&s.grp===gr}).map(function(s){return s.id});if(!ids.length){toast("الكروب فارغ");return}var batch=db.batch();ids.forEach(function(id){batch.delete(db.collection("students").doc(id))});batch.commit().then(function(){toast("تم حذف كروب "+gr+" ("+ids.length+" طالب)")}).catch(fail)});return}
   var og=e.target.closest&&e.target.closest("[data-opengrp]");if(og){S.openGrp=og.dataset.opengrp;S.importing=false;render();window.scrollTo(0,0);return}
+  var ls=e.target.closest&&e.target.closest("[data-lecsubj]");if(ls){S.openSubj=S.openSubj===ls.dataset.lecsubj?"":ls.dataset.lecsubj;render();return}
   var d=e.target.dataset||{};
   if(d.v){S.view=d.v;S.role=(d.v==="student"||d.v==="rep")?"student":"prof";S.edit=null;render()}
   else if(d.d)twoTap(d.d+d.id,function(){del(d.d,d.id)});
