@@ -370,7 +370,7 @@ $("lg").onclick=function(){
   if(!auth)return;
   S.login=!S.login;render();
 };
-function daysLeft(e){return Math.ceil((new Date(e.date+"T"+(e.time||"00:00"))-new Date())/864e5)}
+function daysLeft(e){var t=new Date();t.setHours(0,0,0,0);var x=new Date(e.date+"T00:00");return Math.round((x-t)/864e5)}
 function fmtDate(s){try{return new Date(s+"T00:00").toLocaleDateString("ar",{weekday:"long",day:"numeric",month:"long"})}catch(x){return s}}
 
 var STAGES=["الأولى","الثانية","الثالثة","الرابعة"];
