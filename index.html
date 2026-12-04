@@ -372,7 +372,10 @@ $("lg").onclick=function(){
 };
 function daysLeft(e){var t=new Date();t.setHours(0,0,0,0);var x=new Date(e.date+"T00:00");return Math.round((x-t)/864e5)}
 function fmtTime12(t){if(!t)return"";var p=t.split(":"),h=parseInt(p[0]),m=p[1]||"00";var ap=h>=12?"مساءً":"صباحاً";if(h===0)h=12;else if(h>12)h-=12;return h+":"+m+" "+ap}
-function examCourseOpts(dept,sel){var seen={},names=[];S.courses.forEach(function(c){if(dept&&c.dept&&c.dept!==dept)return;var n=c.name;if(!n||seen[n])return;seen[n]=1;names.push(n)});names.sort();return'<option value="">اختر المادة</option>'+names.map(function(n){return'<option value="'+esc(n)+'"'+(sel===n?" selected":"")+'>'+esc(n)+'</option>'}).join("")}
+function normKey(n){return n.replace(/\s+/g,"").replace(/ال/g,"")}
+function uniqNames(arr){var map={};arr.forEach(function(n){var k=normKey(n);if(!map[k]||n.length>map[k].length)map[k]=n});var r=[];Object.keys(map).forEach(function(k){r.push(map[k])});return r.sort()}
+function normSubj(n){var k=normKey(n),best=n;S.courses.forEach(function(c){var cn=c.name||c.course||"";if(cn&&normKey(cn)===k&&cn.length>best.length)best=cn});return best}
+function examCourseOpts(dept,sel){var raw=[];S.courses.forEach(function(c){if(dept&&c.dept&&c.dept!==dept)return;var n=c.name;if(n)raw.push(n)});var names=uniqNames(raw);return'<option value="">اختر المادة</option>'+names.map(function(n){return'<option value="'+esc(n)+'"'+(sel===n?" selected":"")+'>'+esc(n)+'</option>'}).join("")}
 function fmtDate(s){try{return new Date(s+"T00:00").toLocaleDateString("ar",{weekday:"long",day:"numeric",month:"long"})}catch(x){return s}}
 
 var STAGES=["الأولى","الثانية","الثالثة","الرابعة"];
@@ -1016,15 +1019,15 @@ function lecturesView(){
     var v=ed||{};
     var myStage=S.view==="rep"?REPINFO.stage:"";
     var myDept=S.view==="rep"?(REPINFO.dept||""):"";
-    var subjs=[];
+    var rawSubjs=[];
     S.courses.forEach(function(c){
       var nm=c.course||c.name||"";
       if(!nm)return;
       if(myStage&&c.stage&&c.stage!==myStage)return;
       if(myDept&&c.dept&&c.dept!==myDept)return;
-      if(subjs.indexOf(nm)<0)subjs.push(nm);
+      rawSubjs.push(nm);
     });
-    subjs.sort();
+    var subjs=uniqNames(rawSubjs);
     h+='<div class="card"><div class="t" style="margin-bottom:8px">'+(ed?"✏️ تعديل":"📤 رفع")+" محاضرة</div>";
     h+='<form class="add" data-f="lectures">';
     h+='<input class="full" name="title" placeholder="عنوان المحاضرة (مثل: الفصل 3 - قواعد البيانات)" value="'+esc(v.title||"")+'" required>';
@@ -1056,18 +1059,21 @@ function lecturesView(){
   }
   var all=S.lectures.filter(match);
   if(!all.length)return h+'<div class="empty">لا توجد محاضرات مرفوعة بعد.</div>';
-  var bySubj={};var noSubj=[];
+  var bySubj={};var noSubj=[];var subjLabel={};
   all.forEach(function(l){
     var s=l.subject||"";
     if(!s){noSubj.push(l);return}
-    if(!bySubj[s])bySubj[s]=[];
-    bySubj[s].push(l);
+    var k=normKey(s);
+    if(!subjLabel[k]||s.length>subjLabel[k].length)subjLabel[k]=s;
+    if(!bySubj[k])bySubj[k]=[];
+    bySubj[k].push(l);
   });
   var skeys=Object.keys(bySubj).sort();
-  skeys.forEach(function(subj){
-    var isOpen=S.openSubj===subj;
-    h+='<div style="margin-top:14px"><div data-lecsubj="'+esc(subj)+'" style="display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--pr2);border-radius:12px;cursor:pointer;user-select:none"><span style="font-size:18px">📚</span><span style="font-weight:800;color:var(--pr);font-size:15px;flex:1">'+esc(subj)+'</span><span style="font-size:12px;color:var(--mu)">'+bySubj[subj].length+' محاضرة</span><span style="font-size:14px;transition:transform .2s;transform:rotate('+(isOpen?'90':'0')+'deg);margin-inline-start:6px">◀</span></div>';
-    if(isOpen){bySubj[subj].forEach(function(l){h+=lecCard(l)})}
+  skeys.forEach(function(k){
+    var label=subjLabel[k]||k;
+    var isOpen=S.openSubj===k;
+    h+='<div style="margin-top:14px"><div data-lecsubj="'+esc(k)+'" style="display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--pr2);border-radius:12px;cursor:pointer;user-select:none"><span style="font-size:18px">📚</span><span style="font-weight:800;color:var(--pr);font-size:15px;flex:1">'+esc(label)+'</span><span style="font-size:12px;color:var(--mu)">'+bySubj[k].length+' محاضرة</span><span style="font-size:14px;transition:transform .2s;transform:rotate('+(isOpen?'90':'0')+'deg);margin-inline-start:6px">◀</span></div>';
+    if(isOpen){bySubj[k].forEach(function(l){h+=lecCard(l)})}
     h+='</div>';
   });
   if(noSubj.length){noSubj.forEach(function(l){h+=lecCard(l)})}
