@@ -263,7 +263,7 @@ function seedStudents(){
 function setupRole(u,r,x){
   S.login=false;MYNAME=x&&x.name?String(x.name):"";
   saveFcmToken();
-  if(r==="rep"){REPINFO={stage:x.stage||"",grp:x.grp||"",dept:x.dept||"",name:x.name||"",shift:x.shift||""};MYNAME=REPINFO.name||repName();saveMe({fac:facOf(REPINFO.dept),dept:REPINFO.dept,stage:REPINFO.stage,grp:REPINFO.grp,shift:REPINFO.shift});if(REPINFO.dept)FL.dept=REPINFO.dept;if(REPINFO.stage)FL.stage=REPINFO.stage;if(REPINFO.shift)FL.shift=REPINFO.shift;if(REPINFO.grp)FL.grp=REPINFO.grp;try{localStorage.setItem("fl",JSON.stringify(FL))}catch(e){}}
+  if(r==="rep"){REPINFO={stage:x.stage||"",grp:x.grp||"",dept:x.dept||"",name:x.name||"",shift:x.shift||ME.shift||""};MYNAME=REPINFO.name||repName();saveMe({fac:facOf(REPINFO.dept),dept:REPINFO.dept,stage:REPINFO.stage,grp:REPINFO.grp,shift:REPINFO.shift});if(REPINFO.dept)FL.dept=REPINFO.dept;if(REPINFO.stage)FL.stage=REPINFO.stage;if(REPINFO.shift)FL.shift=REPINFO.shift;if(REPINFO.grp)FL.grp=REPINFO.grp;try{localStorage.setItem("fl",JSON.stringify(FL))}catch(e){}if(!x.shift&&ME.shift&&db&&u){db.collection("admins").doc(u.uid).update({shift:ME.shift}).catch(function(){})}}
   if(r==="dev"||r==="head"||r==="prof"){
     UNSUBS.push(db.collection("students").onSnapshot(function(s){S.students=s.docs.map(function(d){var o=d.data();o.id=d.id;return o});render()},function(){S.students=[];render()}));
     UNSUBS.push(db.collection("attendance").orderBy("ts","desc").limit(200).onSnapshot(function(q){S.attendance=q.docs.map(function(z){var o=z.data();o.id=z.id;return o});render()},function(){S.attendance=[]}));
@@ -330,7 +330,7 @@ if(!window.firebase||!CF||CF.apiKey==="YOUR_API_KEY"){
       var x=d.exists?d.data():null,r=x?(x.role==="dev"?"dev":x.role==="rep"?"rep":x.role==="head"?"head":"prof"):"student";
       if(r==="student"&&u.email){
         db.collection("adminInvites").doc(u.email.toLowerCase()).get().then(function(inv){
-          if(inv.exists){var iv=inv.data();var adDoc={role:iv.role,name:iv.name,email:u.email};if(iv.role==="rep"){adDoc.stage=iv.stage||"";adDoc.grp=iv.grp||"";adDoc.dept=iv.dept||""}db.collection("admins").doc(u.uid).set(adDoc).then(function(){db.collection("adminInvites").doc(u.email.toLowerCase()).delete();var rlbl={head:"رئيس قسم / عميد",prof:"أستاذ",dev:"مطوّر",rep:"ممثل كروب"};toast("مرحباً "+iv.name+"! تم تفعيل صلاحية "+(rlbl[iv.role]||iv.role));setupRole(u,iv.role,adDoc)}).catch(fail)}
+          if(inv.exists){var iv=inv.data();var adDoc={role:iv.role,name:iv.name,email:u.email};if(iv.role==="rep"){adDoc.stage=iv.stage||"";adDoc.grp=iv.grp||"";adDoc.dept=iv.dept||"";adDoc.shift=iv.shift||""}db.collection("admins").doc(u.uid).set(adDoc).then(function(){db.collection("adminInvites").doc(u.email.toLowerCase()).delete();var rlbl={head:"رئيس قسم / عميد",prof:"أستاذ",dev:"مطوّر",rep:"ممثل كروب"};toast("مرحباً "+iv.name+"! تم تفعيل صلاحية "+(rlbl[iv.role]||iv.role));setupRole(u,iv.role,adDoc)}).catch(fail)}
           else setupRole(u,r,x);
         }).catch(function(){setupRole(u,r,x)});
       }else setupRole(u,r,x);
@@ -1609,10 +1609,16 @@ function pollsView(){
       h+='<div class="lb full"><span>الخيار 2</span><input id="pollO2" placeholder="الخيار الثاني" required></div>';
       h+='<div class="lb full"><span>الخيار 3 (اختياري)</span><input id="pollO3" placeholder="الخيار الثالث"></div>';
       h+='<div class="lb full"><span>الخيار 4 (اختياري)</span><input id="pollO4" placeholder="الخيار الرابع"></div>';
-      h+='<div class="lb full"><span>القسم</span><select id="pollDept"><option value="">الكل</option>'+deptGroups("")+'</select></div>';
-      h+='<div class="lb full"><span>المرحلة</span><select id="pollStage"><option value="">الكل</option>';
-      STAGES.forEach(function(s,i){h+='<option value="'+(i+1)+'">'+s+'</option>'});
-      h+='</select></div>';
+      if(REAL==="rep"){
+        h+='<input type="hidden" id="pollDept" value="'+esc(REPINFO.dept||"")+'">';
+        h+='<input type="hidden" id="pollStage" value="'+esc(REPINFO.stage||"")+'">';
+        h+='<div class="m" style="margin:6px 0">📌 '+esc(REPINFO.dept||"")+" · المرحلة "+esc(REPINFO.stage||"")+'</div>';
+      } else {
+        h+='<div class="lb full"><span>القسم</span><select id="pollDept"><option value="">الكل</option>'+deptGroups("")+'</select></div>';
+        h+='<div class="lb full"><span>المرحلة</span><select id="pollStage"><option value="">الكل</option>';
+        STAGES.forEach(function(s,i){h+='<option value="'+(i+1)+'">'+s+'</option>'});
+        h+='</select></div>';
+      }
       h+='<button class="go full" type="submit">📊 نشر الاستبيان</button>';
       h+='<button class="go full" type="button" onclick="S.pollForm=false;render()" style="background:var(--mu)">إلغاء</button>';
       h+='</form></div>';
@@ -1752,7 +1758,7 @@ $("view").onclick=function(e){var gt=e.target.closest&&e.target.closest("[data-g
   else if(d.d)twoTap(d.d+d.id,function(){del(d.d,d.id)});
   else if(d.pd){twoTap("pd"+d.pd,function(){if(db)db.collection("notes").doc(d.pd).delete().then(function(){toast("حُذف التبليغ نهائياً")}).catch(fail)})}
   else if(d.lo){twoTap("lo",function(){S.login=false;auth.signOut()})}
-  else if(d.ap){var q=S.reqs.filter(function(r){return r.id===d.ap})[0];if(q&&db){var b=db.batch();b.set(db.collection("admins").doc(q.id),{role:"rep",name:q.name,dept:q.dept,stage:q.stage,grp:q.grp,email:q.email||""});b.delete(db.collection("repRequests").doc(q.id));b.commit().then(function(){toast("تمت الموافقة — أصبح ممثلاً")}).catch(fail)}}
+  else if(d.ap){var q=S.reqs.filter(function(r){return r.id===d.ap})[0];if(q&&db){var b=db.batch();b.set(db.collection("admins").doc(q.id),{role:"rep",name:q.name,dept:q.dept,stage:q.stage,grp:q.grp,shift:q.shift||"",email:q.email||""});b.delete(db.collection("repRequests").doc(q.id));b.commit().then(function(){toast("تمت الموافقة — أصبح ممثلاً")}).catch(fail)}}
   else if(d.rj){if(db)db.collection("repRequests").doc(d.rj).update({status:"rejected"}).then(function(){toast("تم رفض الطلب")}).catch(fail)}
   else if(d.e){S.edit={col:d.e,id:d.id};render();window.scrollTo(0,0)}
   else if(d.cancel){S.edit=null;render()}
@@ -1811,8 +1817,8 @@ $("view").onsubmit=function(e){
   if(S.edit&&S.edit.col===col){var k=col==="notes"?"from":"by",old=S[col].filter(function(x){return x.id===S.edit.id})[0]||{};if(MYNAME&&!old[k])o[k]=MYNAME;
     if(col==="notes"){var fileIn=$("noteAttach");if(fileIn&&fileIn.files&&fileIn.files[0]){var file=fileIn.files[0];var maxSz=file.type==="application/pdf"?1500000:500000;if(file.size>maxSz){toast(file.type==="application/pdf"?"حجم الملف كبير جداً (الحد 1.5MB)":"حجم الصورة كبير جداً (الحد 500KB)");return}toast("⏳ جاري رفع الملف...");var rd=new FileReader();rd.onload=function(ev){o.attachment=ev.target.result;save("notes",S.edit.id,o)};rd.readAsDataURL(file);return}if(old.attachment)o.attachment=old.attachment}
     save(col,S.edit.id,o);return}
-  if(col==="rep"){var cu=auth&&auth.currentUser;if(!cu)return;if(!o.name||!o.dept||!o.stage||!o.grp){toast("أكمل كل الحقول");return}
-    db.collection("repRequests").doc(cu.uid).set({name:o.name,dept:o.dept,stage:o.stage,grp:o.grp,email:cu.email||"",status:"pending",ts:Date.now()}).then(function(){S.rr=null;toast("أُرسل طلبك وبانتظار الموافقة")}).catch(fail);return}
+  if(col==="rep"){var cu=auth&&auth.currentUser;if(!cu)return;if(!o.name||!o.dept||!o.stage||!o.grp||!o.shift){toast("أكمل كل الحقول");return}
+    db.collection("repRequests").doc(cu.uid).set({name:o.name,dept:o.dept,stage:o.stage,grp:o.grp,shift:o.shift,email:cu.email||"",status:"pending",ts:Date.now()}).then(function(){S.rr=null;toast("أُرسل طلبك وبانتظار الموافقة")}).catch(fail);return}
   if(col==="addAdmin"){
     if(!o.email||!o.name||!o.role){toast("أكمل كل الحقول");return}
     if(!db)return;
@@ -1859,6 +1865,7 @@ $("view").onsubmit=function(e){
   }
   if(col==="notes"){o.ts=Date.now();if(MYUID)o.uid=MYUID}
   if(col==="notes"&&S.view==="rep"){o.stage=REPINFO.stage||ME.stage||"";o.grp=o.target==="stage"?"":(REPINFO.grp||ME.grp||"");delete o.target;o.dept=REPINFO.dept||ME.dept||"";o.shift=REPINFO.shift||ME.shift||"";o.from=repLabel()}
+  else if(col==="exams"&&S.view==="rep"){o.stage=REPINFO.stage||"";o.dept=REPINFO.dept||"";o.shift=REPINFO.shift||"";if(MYNAME)o.by=MYNAME;o.uid=MYUID;o.ts=Date.now()}
   else if((col==="notes"||col==="exams")&&MYNAME)o[col==="notes"?"from":"by"]=MYNAME;
   if(col==="courses")S.addOpen=false;
   if(col==="notes"){
