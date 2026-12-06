@@ -1588,7 +1588,7 @@ function todayView(){
 function skeletonCards(n){var h='';for(var i=0;i<n;i++)h+='<div class="skeleton-card"><div class="skeleton-line w60" style="height:18px"></div><div class="skeleton-line w80"></div><div class="skeleton-line w40"></div></div>';return h}
 // === Polls / Surveys ===
 function pollsView(){
-  var canCreate=S.role==="rep"||S.role==="prof"||S.role==="head"||S.role==="dev";
+  var canCreate=REAL==="rep"||REAL==="prof"||REAL==="head"||REAL==="dev";
   var h="";
   if(canCreate){
     if(S.pollForm){
