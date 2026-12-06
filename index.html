@@ -263,7 +263,7 @@ function seedStudents(){
 function setupRole(u,r,x){
   S.login=false;MYNAME=x&&x.name?String(x.name):"";
   saveFcmToken();
-  if(r==="rep"){REPINFO={stage:x.stage||"",grp:x.grp||"",dept:x.dept||"",name:x.name||"",shift:x.shift||""};MYNAME=REPINFO.name||repName();saveMe({fac:facOf(REPINFO.dept),dept:REPINFO.dept,stage:REPINFO.stage,grp:REPINFO.grp,shift:REPINFO.shift});FL.dept=REPINFO.dept||FL.dept;FL.stage=REPINFO.stage||FL.stage;FL.shift=REPINFO.shift||FL.shift;FL.grp=REPINFO.grp||FL.grp;try{localStorage.setItem("fl",JSON.stringify(FL))}catch(e){}}
+  if(r==="rep"){REPINFO={stage:x.stage||"",grp:x.grp||"",dept:x.dept||"",name:x.name||"",shift:x.shift||""};MYNAME=REPINFO.name||repName();saveMe({fac:facOf(REPINFO.dept),dept:REPINFO.dept,stage:REPINFO.stage,grp:REPINFO.grp,shift:REPINFO.shift});if(REPINFO.dept)FL.dept=REPINFO.dept;if(REPINFO.stage)FL.stage=REPINFO.stage;if(REPINFO.shift)FL.shift=REPINFO.shift;if(REPINFO.grp)FL.grp=REPINFO.grp;try{localStorage.setItem("fl",JSON.stringify(FL))}catch(e){}}
   if(r==="dev"||r==="head"||r==="prof"){
     UNSUBS.push(db.collection("students").onSnapshot(function(s){S.students=s.docs.map(function(d){var o=d.data();o.id=d.id;return o});render()},function(){S.students=[];render()}));
     UNSUBS.push(db.collection("attendance").orderBy("ts","desc").limit(200).onSnapshot(function(q){S.attendance=q.docs.map(function(z){var o=z.data();o.id=z.id;return o});render()},function(){S.attendance=[]}));
@@ -1588,10 +1588,13 @@ function todayView(){
 function skeletonCards(n){var h='';for(var i=0;i<n;i++)h+='<div class="skeleton-card"><div class="skeleton-line w60" style="height:18px"></div><div class="skeleton-line w80"></div><div class="skeleton-line w40"></div></div>';return h}
 // === Polls / Surveys ===
 function matchPoll(p){
-  var m=S.role==="student"?ME:FL;
-  var deptOk=!p.dept||p.dept===(m.dept||"");
-  var stageOk=!p.stage||p.stage===(m.stage||"");
   if(REAL==="dev"||REAL==="prof"||REAL==="head")return true;
+  if(!p.dept&&!p.stage)return true;
+  var m=REAL==="rep"?REPINFO:(ME||{});
+  var mStage=m.stage||"";
+  var pStage=p.stage||"";
+  var stageOk=!pStage||pStage===mStage||STAGES[parseInt(pStage)-1]===mStage||pStage===String(STAGES.indexOf(mStage)+1);
+  var deptOk=!p.dept||p.dept===(m.dept||"");
   return deptOk&&stageOk;
 }
 function pollsView(){
