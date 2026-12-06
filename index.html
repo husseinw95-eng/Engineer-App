@@ -1846,8 +1846,8 @@ function saveChunkedForOffline(lecId,fileName){
     if(!chunks)return toast("المحاضرة غير مجزّأة");
     var parts=[];var loaded=0;
     for(var i=0;i<chunks;i++){(function(idx){
-      db.collection("lectures").doc(lecId).collection("chunks").doc("chunk_"+idx).get().then(function(c){
-        parts[idx]=c.exists?c.data().data:"";
+      db.collection("lectures").doc(lecId).collection("chunks").doc("c"+idx).get().then(function(c){
+        parts[idx]=c.exists?(c.data().d||c.data().data||""):"";
         loaded++;
         if(loaded===chunks){
           var full=parts.join("");
