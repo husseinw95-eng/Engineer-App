@@ -1278,7 +1278,9 @@ function gradesView(){
     STAGES.forEach(function(s,i){h+='<option value="'+(i+1)+'"'+(v.stage==String(i+1)?" selected":"")+'>'+s+'</option>'});
     h+='</select>';
     h+='<input class="full" name="grp" placeholder="الكروب (اختياري)" value="'+esc(v.grp||"")+'">';
-    h+='<textarea class="full" name="results" placeholder="الدرجات (اسم الطالب: الدرجة) كل سطر طالب" style="min-height:100px">'+esc(v.results||"")+'</textarea>';
+    h+='<textarea class="full" name="results" id="gradeResults" placeholder="الدرجات (اسم الطالب: الدرجة) كل سطر طالب" style="min-height:100px">'+esc(v.results||"")+'</textarea>';
+    h+='<div style="display:flex;gap:8px;margin:4px 0"><label class="go full" style="background:linear-gradient(135deg,#0d9488,#0f766e);text-align:center;cursor:pointer;flex:1"><input type="file" accept=".xlsx,.xls,.csv" onchange="importGradesFile(this)" style="display:none">📂 رفع من Excel</label>';
+    h+='<label class="go full" style="background:linear-gradient(135deg,#9333ea,#7e22ce);text-align:center;cursor:pointer;flex:1"><input type="file" accept=".pdf" onchange="importGradesPDF(this)" style="display:none">📄 رفع من PDF</label></div>';
     h+='<button class="go full">'+(ed?"💾 حفظ":"📊 نشر الدرجات")+"</button>";
     if(ed)h+='<button type="button" class="go full" style="background:var(--bd);color:var(--fg)" onclick="S.edit=null;render()">إلغاء</button>';
     h+="</form></div>";
@@ -1296,6 +1298,50 @@ function gradesView(){
     h+='</div>';
   });
   return h;
+}
+function importGradesFile(inp){
+  var f=inp.files[0];if(!f)return;
+  var reader=new FileReader();
+  reader.onload=function(e){
+    try{
+      var data=new Uint8Array(e.target.result);
+      var wb=XLSX.read(data,{type:"array"});
+      var ws=wb.Sheets[wb.SheetNames[0]];
+      var rows=XLSX.utils.sheet_to_json(ws,{header:1});
+      var lines=[];
+      rows.forEach(function(r){
+        if(r.length>=2&&r[0]){
+          var name=String(r[0]).trim();
+          var grade=String(r[1]).trim();
+          if(name&&grade)lines.push(name+": "+grade);
+        }
+      });
+      if(!lines.length)return toast("الملف لا يحتوي على بيانات صحيحة\nتأكد إن العمود الأول اسم الطالب والثاني الدرجة");
+      var ta=$("gradeResults");if(ta)ta.value=lines.join("\n");
+      toast("✅ تم استيراد "+lines.length+" طالب من الملف");
+    }catch(err){toast("❌ خطأ في قراءة الملف: "+err.message)}
+  };
+  reader.readAsArrayBuffer(f);inp.value="";
+}
+function importGradesPDF(inp){
+  var f=inp.files[0];if(!f)return;
+  var reader=new FileReader();
+  reader.onload=function(e){
+    var text=e.target.result;
+    var lines=text.split(/\r?\n/).filter(function(l){return l.trim()});
+    var results=[];
+    lines.forEach(function(l){
+      var m=l.match(/([^\d:]+)[:\s]+(\d+[\.,]?\d*)/);
+      if(m){results.push(m[1].trim()+": "+m[2].trim())}
+    });
+    if(results.length){
+      var ta=$("gradeResults");if(ta)ta.value=results.join("\n");
+      toast("✅ تم استخراج "+results.length+" درجة من PDF");
+    } else {
+      toast("⚠️ لم يتم العثور على درجات بصيغة (اسم: درجة)\nجرب رفع ملف Excel بدلاً");
+    }
+  };
+  reader.readAsText(f);inp.value="";
 }
 function chatCanWrite(){
   if(REAL==="dev"||REAL==="head"||REAL==="prof"||REAL==="rep")return true;
@@ -1542,7 +1588,7 @@ function todayView(){
 function skeletonCards(n){var h='';for(var i=0;i<n;i++)h+='<div class="skeleton-card"><div class="skeleton-line w60" style="height:18px"></div><div class="skeleton-line w80"></div><div class="skeleton-line w40"></div></div>';return h}
 // === Polls / Surveys ===
 function pollsView(){
-  var canCreate=S.role==="rep"||S.role==="prof"||REAL==="head"||REAL==="dev";
+  var canCreate=S.role==="rep"||S.role==="prof"||S.role==="head"||S.role==="dev";
   var h="";
   if(canCreate){
     if(S.pollForm){
