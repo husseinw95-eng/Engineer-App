@@ -263,7 +263,7 @@ function seedStudents(){
 function setupRole(u,r,x){
   S.login=false;MYNAME=x&&x.name?String(x.name):"";
   saveFcmToken();
-  if(r==="rep"){REPINFO={stage:x.stage||"",grp:x.grp||"",dept:x.dept||"",name:x.name||"",shift:x.shift||""};MYNAME=REPINFO.name||repName();saveMe({fac:facOf(REPINFO.dept),dept:REPINFO.dept,stage:REPINFO.stage,grp:REPINFO.grp,shift:REPINFO.shift});if(REPINFO.dept||REPINFO.stage||REPINFO.shift){FL.dept=FL.dept||REPINFO.dept;FL.stage=FL.stage||REPINFO.stage;FL.shift=FL.shift||REPINFO.shift;FL.grp=FL.grp||REPINFO.grp;try{localStorage.setItem("fl",JSON.stringify(FL))}catch(e){}}}
+  if(r==="rep"){REPINFO={stage:x.stage||"",grp:x.grp||"",dept:x.dept||"",name:x.name||"",shift:x.shift||""};MYNAME=REPINFO.name||repName();saveMe({fac:facOf(REPINFO.dept),dept:REPINFO.dept,stage:REPINFO.stage,grp:REPINFO.grp,shift:REPINFO.shift});FL.dept=REPINFO.dept||FL.dept;FL.stage=REPINFO.stage||FL.stage;FL.shift=REPINFO.shift||FL.shift;FL.grp=REPINFO.grp||FL.grp;try{localStorage.setItem("fl",JSON.stringify(FL))}catch(e){}}
   if(r==="dev"||r==="head"||r==="prof"){
     UNSUBS.push(db.collection("students").onSnapshot(function(s){S.students=s.docs.map(function(d){var o=d.data();o.id=d.id;return o});render()},function(){S.students=[];render()}));
     UNSUBS.push(db.collection("attendance").orderBy("ts","desc").limit(200).onSnapshot(function(q){S.attendance=q.docs.map(function(z){var o=z.data();o.id=z.id;return o});render()},function(){S.attendance=[]}));
@@ -1663,13 +1663,13 @@ function submitPoll(e){
   if(o1)opts.push(o1);if(o2)opts.push(o2);if(o3)opts.push(o3);if(o4)opts.push(o4);
   if(opts.length<2)return toast("أدخل خيارين على الأقل");
   var votes={};opts.forEach(function(o){votes[o]=0});
-  var me=S.role==="student"?ME:(REPINFO||FL||{});
+  var me=REAL==="rep"?REPINFO:(REAL==="student"?ME:(FL||{}));
   db.collection("polls").add({
     question:q,options:opts,votes:votes,voters:[],
-    createdBy:MYUID,createdByName:me.name||"",
+    createdBy:MYUID,createdByName:me.name||MYNAME||"",
     dept:me.dept||"",stage:me.stage||"",
     ts:Date.now(),active:true
-  }).then(function(){toast("✅ تم نشر الاستبيان");S.pollForm=false;render()}).catch(fail);
+  }).then(function(){toast("✅ تم نشر الاستبيان");S.pollForm=false;render()}).catch(function(err){toast("❌ تعذر نشر الاستبيان:\n"+((err&&err.code)||"")+" "+(err&&err.message||"تأكد من إضافة rule لمجموعة polls بـ Firebase"))});
 }
 function votePoll(pollId,option){
   if(!db||!MYUID)return toast("يرجى تسجيل الدخول");
