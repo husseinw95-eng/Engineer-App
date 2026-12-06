@@ -1556,7 +1556,7 @@ function homeTiles(){
   info.assign=assignCount?assignCount+" واجب":"لا توجد واجبات";
   var gradeCount=S.grades.filter(match).length;
   info.grade=gradeCount?gradeCount+" مادة":"الدرجات";
-  var pollCount=S.polls.filter(function(p){return p.active&&match(p)}).length;
+  var pollCount=S.polls.filter(function(p){return p.active&&matchPoll(p)}).length;
   info.polls=pollCount?pollCount+" استبيان":"لا توجد استبيانات";
   info.chat="محادثة مباشرة";
   info.about="المهندس حسين غانم";
@@ -1587,6 +1587,13 @@ function todayView(){
 }
 function skeletonCards(n){var h='';for(var i=0;i<n;i++)h+='<div class="skeleton-card"><div class="skeleton-line w60" style="height:18px"></div><div class="skeleton-line w80"></div><div class="skeleton-line w40"></div></div>';return h}
 // === Polls / Surveys ===
+function matchPoll(p){
+  var m=S.role==="student"?ME:FL;
+  var deptOk=!p.dept||p.dept===(m.dept||"");
+  var stageOk=!p.stage||p.stage===(m.stage||"");
+  if(REAL==="dev"||REAL==="prof"||REAL==="head")return true;
+  return deptOk&&stageOk;
+}
 function pollsView(){
   var canCreate=REAL==="rep"||REAL==="prof"||REAL==="head"||REAL==="dev";
   var h="";
@@ -1599,6 +1606,10 @@ function pollsView(){
       h+='<div class="lb full"><span>الخيار 2</span><input id="pollO2" placeholder="الخيار الثاني" required></div>';
       h+='<div class="lb full"><span>الخيار 3 (اختياري)</span><input id="pollO3" placeholder="الخيار الثالث"></div>';
       h+='<div class="lb full"><span>الخيار 4 (اختياري)</span><input id="pollO4" placeholder="الخيار الرابع"></div>';
+      h+='<div class="lb full"><span>القسم</span><select id="pollDept"><option value="">الكل</option>'+deptGroups("")+'</select></div>';
+      h+='<div class="lb full"><span>المرحلة</span><select id="pollStage"><option value="">الكل</option>';
+      STAGES.forEach(function(s,i){h+='<option value="'+(i+1)+'">'+s+'</option>'});
+      h+='</select></div>';
       h+='<button class="go full" type="submit">📊 نشر الاستبيان</button>';
       h+='<button class="go full" type="button" onclick="S.pollForm=false;render()" style="background:var(--mu)">إلغاء</button>';
       h+='</form></div>';
@@ -1606,8 +1617,8 @@ function pollsView(){
       h+='<button class="go" onclick="S.pollForm=true;render()" style="margin:2px 0 10px;background:linear-gradient(135deg,#e11d48,#be123c)">📝 إنشاء استبيان جديد</button>';
     }
   }
-  var polls=S.polls.filter(function(p){return p.active&&match(p)}).sort(function(a,b){return(b.ts||0)-(a.ts||0)});
-  var old=S.polls.filter(function(p){return !p.active&&match(p)}).sort(function(a,b){return(b.ts||0)-(a.ts||0)});
+  var polls=S.polls.filter(function(p){return p.active&&matchPoll(p)}).sort(function(a,b){return(b.ts||0)-(a.ts||0)});
+  var old=S.polls.filter(function(p){return !p.active&&matchPoll(p)}).sort(function(a,b){return(b.ts||0)-(a.ts||0)});
   if(!polls.length&&!old.length&&!h)return h+'<div class="empty">لا توجد استبيانات حالياً.</div>';
   polls.forEach(function(p){h+=pollCard(p)});
   if(old.length){
@@ -1664,10 +1675,12 @@ function submitPoll(e){
   if(opts.length<2)return toast("أدخل خيارين على الأقل");
   var votes={};opts.forEach(function(o){votes[o]=0});
   var me=REAL==="rep"?REPINFO:(REAL==="student"?ME:(FL||{}));
+  var pDept=($("pollDept")||{}).value||"";
+  var pStage=($("pollStage")||{}).value||"";
   db.collection("polls").add({
     question:q,options:opts,votes:votes,voters:[],
     createdBy:MYUID,createdByName:me.name||MYNAME||"",
-    dept:me.dept||"",stage:me.stage||"",
+    dept:pDept,stage:pStage,
     ts:Date.now(),active:true
   }).then(function(){toast("✅ تم نشر الاستبيان");S.pollForm=false;render()}).catch(function(err){toast("❌ تعذر نشر الاستبيان:\n"+((err&&err.code)||"")+" "+(err&&err.message||"تأكد من إضافة rule لمجموعة polls بـ Firebase"))});
 }
