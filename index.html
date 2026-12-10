@@ -106,10 +106,13 @@ html,body{overflow-x:hidden}
 .bnav b{position:absolute;top:-2px;right:4px;background:#ef4444;color:#fff;font-size:10px;min-width:17px;height:17px;line-height:17px;text-align:center;border-radius:99px;padding:0 3px}
 .wrap{padding-bottom:90px}
 /* Welcome card */
-.welcome{background:linear-gradient(135deg,#14235a 0%,#2f5bea 100%);color:#fff;border-radius:18px;padding:18px 16px;margin:8px 0 14px;position:relative;overflow:hidden}
+.welcome{background:linear-gradient(135deg,#14235a 0%,#1e3a8a 40%,#2f5bea 100%);color:#fff;border-radius:18px;padding:20px 18px;margin:8px 0 14px;position:relative;overflow:hidden}
 .welcome::after{content:"";position:absolute;top:-30px;inset-inline-start:-30px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.08)}
-.welcome .wt{font-size:20px;font-weight:800;margin-bottom:2px}
-.welcome .ws{font-size:14px;opacity:.85}
+.welcome .wt{font-size:22px;font-weight:800;margin-bottom:4px;text-align:center}
+.welcome .ws{font-size:14px;opacity:.88;text-align:center}
+.welcome .wdept{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.18);flex-wrap:wrap}
+.welcome .wdept span{font-size:13px;opacity:.85}
+.welcome .wchg{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:20px;padding:4px 14px;font-size:12px;cursor:pointer;backdrop-filter:blur(4px);font-family:inherit}
 /* Quick info cards */
 .qcards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
 .qcard{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
@@ -414,7 +417,6 @@ function regView(){
   var v=S.reg||ME,fac=v.fac||facOf(v.dept)||"",dp=depsOf(fac);
   return'<div class="card"><div class="t" style="margin-bottom:8px">'+(ME.stage?"تغيير بياناتي":"تسجيل الطالب")+'</div><form class="add" data-f="reg"><select name="fac" class="full" required><option value="">اختر كليتك</option>'+opts(facNames(),fac)+'</select>'+(dp.length?'<select name="dept" class="full" required><option value="">اختر قسمك</option>'+opts(dp,v.dept)+'</select>':'<input type="hidden" name="dept" value="'+esc(fac)+'">')+'<select name="shift" class="full" required><option value="">اختر نوع الدراسة</option>'+opts(SHIFTS,v.shift||"")+'</select><select name="stage" class="full" required><option value="">اختر مرحلتك</option>'+opts(STAGES,v.stage)+'</select><select name="grp" class="full"><option value="">كل شعب المرحلة</option>'+opts(groupsOf(v.stage,v.dept,v.shift||""),v.grp)+'</select><button class="go'+(ME.stage?"":" full")+'">حفظ ودخول</button>'+(ME.stage?'<button type="button" class="go" style="background:var(--mu)" data-regc="1">إلغاء</button>':"")+'</form><div class="hint">سيعرض التطبيق جدول مرحلتك فقط. اختر كروبك (مثل A1) أو شعبتك (A)، أو اتركها فارغة لعرض كل شعب مرحلتك.</div></div>';
 }
-function meBar(){return'<div class="card row" style="align-items:center"><div><div class="t">🎓 '+esc(ME.dept||"")+(ME.shift?' · '+esc(ME.shift):'')+'</div><div class="m">المرحلة '+esc(ME.stage)+(ME.grp?' · '+esc(ME.grp):'')+'</div></div><button class="x" data-reg="1" style="font-size:14px">✏️ تغيير</button></div>'}
 setTimeout(function(){if(!S.ready){S.ready=true;render()}},3000);
 function match(x){var f=S.role==="student"?ME:FL;return(!f.dept||!x.dept||x.dept===f.dept)&&(!f.stage||!x.stage||x.stage===f.stage)&&(!f.grp||!x.grp||x.grp===f.grp||f.grp.charAt(0)===x.grp||x.grp.charAt(0)===f.grp)&&(!f.shift||!x.shift||x.shift===f.shift)}
 function depts(){var a=[];["courses","exams","notes"].forEach(function(c){S[c].forEach(function(x){if(x.dept&&a.indexOf(x.dept)<0)a.push(x.dept)})});return a}
@@ -991,8 +993,16 @@ function nearBanner(){
 function welcomeCard(){
   var now=new Date(),h=now.getHours();
   var greet=h<12?"صباح الخير ☀️":h<17?"مساء الخير 👋":"مساء النور 🌙";
-  var name=ME.stage?esc(ME.dept||""):"";
-  return'<div class="welcome"><div class="wt">'+greet+'</div><div class="ws">'+(name?"المرحلة "+esc(ME.stage)+(ME.grp?" · "+esc(ME.grp):"")+(ME.shift?" · "+esc(ME.shift):""):"مرحباً بك في جامعتي")+'</div></div>';
+  var hasInfo=ME.stage||ME.dept;
+  var r='<div class="welcome"><div class="wt">'+greet+'</div>';
+  if(hasInfo){
+    r+='<div class="ws">المرحلة '+esc(ME.stage||"")+(ME.grp?' · '+esc(ME.grp):'')+(ME.shift?' · '+esc(ME.shift):'')+'</div>';
+    r+='<div class="wdept"><span>🎓 '+esc(ME.dept||"")+'</span><button class="wchg" data-reg="1">✏️ تغيير</button></div>';
+  } else {
+    r+='<div class="ws">مرحباً بك في جامعتي</div>';
+  }
+  r+='</div>';
+  return r;
 }
 function quickCards(){
   var cs=S.courses.filter(match),day=new Date().getDay();
@@ -1589,7 +1599,7 @@ function render(){
   var h=loginCard();
   if(S.view==="head")edAlert='<div class="alert" style="background:var(--pr2);color:var(--pr)">رئيس القسم / العميد: يمكنك تعديل الامتحانات والتبليغات وقوائم الطلاب.</div>';
   if(S.view==="rep")edAlert='<div class="alert" style="background:var(--pr2);color:var(--pr)">ممثل كروب: يمكنك نشر تبليغات لكروبك وإضافة امتحانات وتحميل جدول الامتحانات.</div>';
-  if(S.tab==="home")h+=previewBar()+edAlert+(S.role==="student"?welcomeCard()+meBar()+installCard()+notifCard():"")+nearBanner()+examCountdown()+searchBar()+homeTiles()+adminPanel()+'<div style="text-align:center;padding:18px 0 8px"><button data-go="about" style="background:none;border:none;color:var(--mu);font-size:13px;cursor:pointer">حول التطبيق v1.5 ⓘ</button></div>';
+  if(S.tab==="home")h+=previewBar()+edAlert+(S.role==="student"?welcomeCard()+installCard()+notifCard():"")+nearBanner()+examCountdown()+searchBar()+homeTiles()+adminPanel()+'<div style="text-align:center;padding:18px 0 8px"><button data-go="about" style="background:none;border:none;color:var(--mu);font-size:13px;cursor:pointer">حول التطبيق v1.5 ⓘ</button></div>';
   else{var inner=S.tab==="sched"?schedView():S.tab==="today"?todayView():S.tab==="exams"?examsView():S.tab==="lec"?lecturesView():S.tab==="cal"?calendarView():S.tab==="assign"?assignmentsView():S.tab==="grade"?gradesView():S.tab==="chat"?chatView():S.tab==="students"?studentsView():S.tab==="att"?attendanceView():S.tab==="stats"?statsView():S.tab==="log"?actLogView():S.tab==="dash"?dashboardView():S.tab==="about"?aboutView():notesView();
   h+=secHead(S.tab)+edAlert+(S.role==="student"||S.tab==="students"||S.tab==="att"||S.tab==="stats"||S.tab==="log"||S.tab==="dash"||S.tab==="about"?"":filterBar())+'<div class="page-enter">'+inner+'</div>';}
   $("view").innerHTML=h;
