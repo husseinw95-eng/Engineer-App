@@ -2024,26 +2024,90 @@ function exportExamsExcel(){
 // === Dashboard View for Head ===
 function dashboardView(){
   var cs=S.courses.filter(match),exs=S.exams.filter(match),nts=S.notes.filter(function(n){return !n.deleted&&match(n)}),lecs=S.lectures.filter(match);
-  var stds=S.students,admns=S.allAdmins||[];
+  var stds=S.students,admns=S.allAdmins||[],reps=S.reps||[];
   var upExams=exs.filter(function(e){return daysLeft(e)>=0});
-  var h='<div style="text-align:center;margin:10px 0 16px"><span style="font-size:36px">📊</span><h2 style="margin:4px 0">لوحة التحكم</h2><p class="m">نظرة عامة على بيانات القسم</p></div>';
-  // Stats grid
-  h+='<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:10px 0">';
-  h+='<div class="card" style="text-align:center;padding:16px"><div style="font-size:28px;font-weight:800;color:var(--pr)">'+cs.length+'</div><div class="m">محاضرة</div></div>';
-  h+='<div class="card" style="text-align:center;padding:16px"><div style="font-size:28px;font-weight:800;color:var(--ok)">'+stds.length+'</div><div class="m">طالب</div></div>';
-  h+='<div class="card" style="text-align:center;padding:16px"><div style="font-size:28px;font-weight:800;color:var(--wa)">'+upExams.length+'</div><div class="m">امتحان قادم</div></div>';
-  h+='<div class="card" style="text-align:center;padding:16px"><div style="font-size:28px;font-weight:800;color:#7c3aed">'+lecs.length+'</div><div class="m">ملف مرفوع</div></div>';
-  h+='<div class="card" style="text-align:center;padding:16px"><div style="font-size:28px;font-weight:800;color:#0891b2">'+nts.length+'</div><div class="m">تبليغ</div></div>';
-  h+='<div class="card" style="text-align:center;padding:16px"><div style="font-size:28px;font-weight:800;color:#6366f1">'+admns.length+'</div><div class="m">مشرف</div></div>';
-  h+='</div>';
-  // Quick actions
-  h+='<div class="card"><div class="t" style="margin-bottom:10px">⚡ إجراءات سريعة</div>';
-  h+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">';
-  h+='<button class="go" onclick="exportScheduleExcel()" style="background:linear-gradient(135deg,#2563eb,#1d4ed8);font-size:13px">📥 تصدير الجدول Excel</button>';
-  h+='<button class="go" onclick="exportExamsExcel()" style="background:linear-gradient(135deg,#7c3aed,#6d28d9);font-size:13px">📥 تصدير الامتحانات Excel</button>';
-  h+='<button class="go" data-go="att" style="background:linear-gradient(135deg,#059669,#047857);font-size:13px">📋 تسجيل الحضور</button>';
-  h+='<button class="go" data-go="stats" style="background:linear-gradient(135deg,#0891b2,#0e7490);font-size:13px">📊 الإحصائيات</button>';
+  var totalUsers=stds.length+admns.length;
+  var h='<div style="text-align:center;margin:10px 0 16px"><span style="font-size:36px">📊</span><h2 style="margin:4px 0">لوحة التحكم</h2><p class="m">نظرة عامة شاملة على التطبيق</p></div>';
+
+  // Main stat - total users
+  h+='<div class="card" style="text-align:center;padding:20px;background:linear-gradient(135deg,var(--pr),#1d4ed8);color:#fff;border-radius:16px;margin-bottom:12px">';
+  h+='<div style="font-size:40px;font-weight:900">'+totalUsers+'</div>';
+  h+='<div style="font-size:15px;opacity:.9">إجمالي مستخدمي التطبيق</div>';
+  h+='<div style="display:flex;justify-content:center;gap:20px;margin-top:10px;font-size:13px;opacity:.85">';
+  h+='<span>👨‍🎓 '+stds.length+' طالب</span>';
+  h+='<span>👨‍🏫 '+(admns.length-reps.length)+' أستاذ/مشرف</span>';
+  h+='<span>📋 '+reps.length+' ممثل</span>';
   h+='</div></div>';
+
+  // Stats grid
+  h+='<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0">';
+  h+='<div class="card" style="text-align:center;padding:14px"><div style="font-size:24px;font-weight:800;color:var(--pr)">'+cs.length+'</div><div class="m" style="font-size:11px">محاضرة</div></div>';
+  h+='<div class="card" style="text-align:center;padding:14px"><div style="font-size:24px;font-weight:800;color:var(--wa)">'+upExams.length+'</div><div class="m" style="font-size:11px">امتحان قادم</div></div>';
+  h+='<div class="card" style="text-align:center;padding:14px"><div style="font-size:24px;font-weight:800;color:#7c3aed">'+lecs.length+'</div><div class="m" style="font-size:11px">ملف مرفوع</div></div>';
+  h+='<div class="card" style="text-align:center;padding:14px"><div style="font-size:24px;font-weight:800;color:#0891b2">'+nts.length+'</div><div class="m" style="font-size:11px">تبليغ</div></div>';
+  h+='<div class="card" style="text-align:center;padding:14px"><div style="font-size:24px;font-weight:800;color:#6366f1">'+admns.length+'</div><div class="m" style="font-size:11px">مشرف</div></div>';
+  var withPhoto=stds.filter(function(s){return s.photoURL}).length;
+  h+='<div class="card" style="text-align:center;padding:14px"><div style="font-size:24px;font-weight:800;color:#059669">'+withPhoto+'</div><div class="m" style="font-size:11px">لديه صورة</div></div>';
+  h+='</div>';
+
+  // Students by stage
+  if(stds.length){
+    var byStage={};stds.forEach(function(s){var st=s.stage||"غير محدد";if(!byStage[st])byStage[st]=0;byStage[st]++});
+    var maxS=Math.max.apply(null,Object.values(byStage));
+    h+='<div class="card"><div class="t" style="margin-bottom:10px">🎓 الطلاب حسب المرحلة</div>';
+    Object.keys(byStage).sort().forEach(function(st){
+      var pct=Math.round(byStage[st]/maxS*100);
+      var colors={"الأولى":"#2563eb","الثانية":"#7c3aed","الثالثة":"#059669","الرابعة":"#dc2626"};
+      var clr=colors[st]||"var(--pr)";
+      h+='<div style="margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span>المرحلة '+esc(st)+'</span><span style="font-weight:700;color:'+clr+'">'+byStage[st]+' طالب</span></div><div style="height:10px;background:var(--bd);border-radius:6px"><div style="height:100%;width:'+pct+'%;background:'+clr+';border-radius:6px;transition:width .3s"></div></div></div>';
+    });
+    h+='</div>';
+  }
+
+  // Students by shift
+  if(stds.length){
+    var byShift={};stds.forEach(function(s){var sh=s.shift||"غير محدد";if(!byShift[sh])byShift[sh]=0;byShift[sh]++});
+    h+='<div class="card"><div class="t" style="margin-bottom:10px">🕐 الطلاب حسب الدوام</div>';
+    h+='<div style="display:flex;gap:10px;flex-wrap:wrap">';
+    Object.keys(byShift).forEach(function(sh){
+      var pct=Math.round(byShift[sh]/stds.length*100);
+      var clr=sh==="صباحي"?"#f59e0b":"#6366f1";
+      h+='<div style="flex:1;min-width:120px;text-align:center;padding:14px;background:var(--bg);border-radius:12px;border:2px solid '+clr+'22"><div style="font-size:22px;font-weight:800;color:'+clr+'">'+byShift[sh]+'</div><div class="m" style="font-size:12px">'+esc(sh)+'</div><div style="font-size:11px;color:'+clr+';font-weight:600">'+pct+'%</div></div>';
+    });
+    h+='</div></div>';
+  }
+
+  // Students by department
+  if(stds.length){
+    var byDept={};stds.forEach(function(s){var dp=s.dept||s.fac||"غير محدد";if(!byDept[dp])byDept[dp]=0;byDept[dp]++});
+    var deptKeys=Object.keys(byDept).sort(function(a,b){return byDept[b]-byDept[a]});
+    if(deptKeys.length>1){
+      var maxD=byDept[deptKeys[0]];
+      h+='<div class="card"><div class="t" style="margin-bottom:10px">🏛️ الطلاب حسب القسم</div>';
+      deptKeys.forEach(function(dp){
+        var pct=Math.round(byDept[dp]/maxD*100);
+        h+='<div style="margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(dp)+'</span><span style="font-weight:700;flex:none;margin-right:8px">'+byDept[dp]+'</span></div><div style="height:8px;background:var(--bd);border-radius:4px"><div style="height:100%;width:'+pct+'%;background:#0891b2;border-radius:4px"></div></div></div>';
+      });
+      h+='</div>';
+    }
+  }
+
+  // Recent students (last 10)
+  if(stds.length){
+    var recent=stds.slice().sort(function(a,b){return(b.ts||0)-(a.ts||0)}).slice(0,10);
+    h+='<div class="card"><div class="t" style="margin-bottom:10px">🆕 آخر الطلاب المسجلين</div>';
+    recent.forEach(function(s){
+      var d=s.ts?new Date(s.ts).toLocaleDateString("ar-IQ"):"";
+      h+='<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--bd)">';
+      if(s.photoURL)h+='<img src="'+esc(s.photoURL)+'" style="width:36px;height:36px;border-radius:50%;object-fit:cover;flex:none">';
+      else{var ini=(s.studentName||s.name||"؟").charAt(0);h+='<div style="width:36px;height:36px;border-radius:50%;background:var(--pr2);color:var(--pr);display:grid;place-items:center;font-weight:700;flex:none">'+esc(ini)+'</div>';}
+      h+='<div style="flex:1;min-width:0"><div style="font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(s.studentName||s.name||"بدون اسم")+'</div><div class="m" style="font-size:11px">'+esc(s.stage||"")+' · '+esc(s.grp||"")+' · '+esc(s.shift||"")+'</div></div>';
+      if(d)h+='<div class="m" style="font-size:10px;flex:none">'+d+'</div>';
+      h+='</div>';
+    });
+    h+='</div>';
+  }
+
   // Upcoming exams
   if(upExams.length){
     h+='<div class="card"><div class="t" style="margin-bottom:8px">📝 أقرب الامتحانات</div>';
@@ -2054,17 +2118,18 @@ function dashboardView(){
     });
     h+='</div>';
   }
-  // Students by stage
-  if(stds.length){
-    var byStage={};stds.forEach(function(s){var st=s.stage||"غير محدد";if(!byStage[st])byStage[st]=0;byStage[st]++});
-    var maxS=Math.max.apply(null,Object.values(byStage));
-    h+='<div class="card"><div class="t" style="margin-bottom:8px">🎓 الطلاب حسب المرحلة</div>';
-    Object.keys(byStage).sort().forEach(function(st){
-      var pct=Math.round(byStage[st]/maxS*100);
-      h+='<div style="margin:6px 0"><div style="display:flex;justify-content:space-between;font-size:13px"><span>المرحلة '+esc(st)+'</span><span style="font-weight:700">'+byStage[st]+'</span></div><div style="height:8px;background:var(--bd);border-radius:4px;margin-top:4px"><div style="height:100%;width:'+pct+'%;background:var(--pr);border-radius:4px"></div></div></div>';
-    });
-    h+='</div>';
-  }
+
+  // Quick actions
+  h+='<div class="card"><div class="t" style="margin-bottom:10px">⚡ إجراءات سريعة</div>';
+  h+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">';
+  h+='<button class="go" onclick="exportScheduleExcel()" style="background:linear-gradient(135deg,#2563eb,#1d4ed8);font-size:13px">📥 تصدير الجدول</button>';
+  h+='<button class="go" onclick="exportExamsExcel()" style="background:linear-gradient(135deg,#7c3aed,#6d28d9);font-size:13px">📥 تصدير الامتحانات</button>';
+  h+='<button class="go" data-go="att" style="background:linear-gradient(135deg,#059669,#047857);font-size:13px">📋 تسجيل الحضور</button>';
+  h+='<button class="go" data-go="students" style="background:linear-gradient(135deg,#0891b2,#0e7490);font-size:13px">👨‍🎓 إدارة الطلاب</button>';
+  h+='<button class="go" data-go="stats" style="background:linear-gradient(135deg,#f59e0b,#d97706);font-size:13px">📊 الإحصائيات</button>';
+  h+='<button class="go" data-go="log" style="background:linear-gradient(135deg,#6366f1,#4f46e5);font-size:13px">📜 سجل النشاط</button>';
+  h+='</div></div>';
+
   return h;
 }
 
