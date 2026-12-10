@@ -80,6 +80,16 @@ button.go{background:var(--pr);color:#fff;border:0;font-weight:700;cursor:pointe
 .profile-info .pi-row .pi-icon{font-size:18px;flex:none;width:28px;text-align:center}
 .profile-info .pi-row .pi-text{font-size:14px}
 .name-input{text-align:center;font-size:16px;font-weight:700}
+.crop-overlay{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:none}
+.crop-area{position:relative;width:280px;height:280px;overflow:hidden;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.55)}
+.crop-area img{position:absolute;user-select:none;-webkit-user-drag:none;max-width:none;max-height:none}
+.crop-hint{color:#fff;font-size:13px;margin-top:12px;opacity:.7;text-align:center}
+.crop-btns{display:flex;gap:12px;margin-top:16px}
+.crop-btns button{padding:10px 28px;border:none;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer}
+.crop-ok{background:#2563eb;color:#fff}
+.crop-no{background:rgba(255,255,255,.15);color:#fff}
+.crop-zoom{display:flex;align-items:center;gap:10px;margin-top:12px}
+.crop-zoom input[type=range]{width:160px;accent-color:#2563eb}
 html,body{overflow-x:hidden}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;margin:0 -2px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
@@ -414,7 +424,73 @@ var FL={dept:"",stage:"",shift:""};
 try{FL=JSON.parse(localStorage.getItem("fl"))||FL}catch(e){}
 var ME={};try{ME=JSON.parse(localStorage.getItem("me"))||{}}catch(e){}
 function saveMe(o){ME=o;try{localStorage.setItem("me",JSON.stringify(o))}catch(e){}}
-function compressPhoto(file,cb){var img=new Image();var reader=new FileReader();reader.onload=function(e){img.onload=function(){var c=document.createElement("canvas");c.width=150;c.height=150;var ctx=c.getContext("2d");var s=Math.min(img.width,img.height);var sx=(img.width-s)/2,sy=(img.height-s)/2;ctx.drawImage(img,sx,sy,s,s,0,0,150,150);c.toBlob(function(blob){cb(blob);},"image/jpeg",0.7)};img.src=e.target.result};reader.readAsDataURL(file)}
+function showCropModal(file,cb){
+var reader=new FileReader();reader.onload=function(ev){
+var img=new Image();img.onload=function(){
+var ov=document.createElement("div");ov.className="crop-overlay";
+var SIZE=280;
+var scale=1,minScale=1,posX=0,posY=0,dragging=false,startX=0,startY=0,lastDist=0;
+var iw=img.width,ih=img.height;
+var fitW,fitH;
+if(iw>ih){fitH=SIZE;fitW=iw*(SIZE/ih)}else{fitW=SIZE;fitH=ih*(SIZE/iw)}
+minScale=1;scale=1;posX=(SIZE-fitW)/2;posY=(SIZE-fitH)/2;
+
+function clamp(){
+  var sw=fitW*scale,sh=fitH*scale;
+  if(sw<SIZE){scale=SIZE/fitW;sw=fitW*scale;sh=fitH*scale}
+  if(sh<SIZE){scale=SIZE/fitH;sw=fitW*scale;sh=fitH*scale}
+  if(posX>0)posX=0;if(posY>0)posY=0;
+  if(posX<SIZE-sw)posX=SIZE-sw;
+  if(posY<SIZE-sh)posY=SIZE-sh;
+}
+function upd(){clamp();ci.style.width=fitW*scale+"px";ci.style.height=fitH*scale+"px";ci.style.left=posX+"px";ci.style.top=posY+"px"}
+
+ov.innerHTML='<div style="color:#fff;font-size:17px;font-weight:700;margin-bottom:12px">اقتصاص الصورة</div><div class="crop-area"><img></div><div class="crop-zoom"><span style="color:#fff;font-size:18px">🔍</span><input type="range" min="100" max="300" value="100"></div><div class="crop-hint">حرّك الصورة وكبّرها لتحديد الجزء المطلوب</div><div class="crop-btns"><button class="crop-no" type="button">إلغاء</button><button class="crop-ok" type="button">✅ اقتصاص</button></div>';
+document.body.appendChild(ov);
+
+var ci=ov.querySelector(".crop-area img");ci.src=img.src;
+upd();
+
+var slider=ov.querySelector("input[type=range]");
+slider.oninput=function(){
+  var cx=SIZE/2,cy=SIZE/2;
+  var oldS=scale;scale=this.value/100;
+  posX=cx-(cx-posX)*(scale/oldS);posY=cy-(cy-posY)*(scale/oldS);upd()
+};
+
+var area=ov.querySelector(".crop-area");
+area.onmousedown=function(e){e.preventDefault();dragging=true;startX=e.clientX-posX;startY=e.clientY-posY};
+window.addEventListener("mousemove",mmv);window.addEventListener("mouseup",mup);
+function mmv(e){if(!dragging)return;posX=e.clientX-startX;posY=e.clientY-startY;upd()}
+function mup(){dragging=false}
+
+area.ontouchstart=function(e){
+  if(e.touches.length===1){dragging=true;startX=e.touches[0].clientX-posX;startY=e.touches[0].clientY-posY}
+  if(e.touches.length===2){lastDist=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY)}
+  e.preventDefault()
+};
+area.ontouchmove=function(e){
+  if(e.touches.length===1&&dragging){posX=e.touches[0].clientX-startX;posY=e.touches[0].clientY-startY;upd()}
+  if(e.touches.length===2){var d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);var cx=SIZE/2,cy=SIZE/2;var oldS=scale;scale=Math.max(minScale,Math.min(3,scale*(d/lastDist)));posX=cx-(cx-posX)*(scale/oldS);posY=cy-(cy-posY)*(scale/oldS);lastDist=d;slider.value=Math.round(scale*100);upd()}
+  e.preventDefault()
+};
+area.ontouchend=function(){dragging=false};
+
+function cleanup(){window.removeEventListener("mousemove",mmv);window.removeEventListener("mouseup",mup);ov.remove()}
+
+ov.querySelector(".crop-no").onclick=function(){cleanup()};
+ov.querySelector(".crop-ok").onclick=function(){
+  var can=document.createElement("canvas");can.width=300;can.height=300;
+  var ctx=can.getContext("2d");
+  var sw=fitW*scale,sh=fitH*scale;
+  var srcX=(-posX/sw)*iw,srcY=(-posY/sh)*ih;
+  var srcW=(SIZE/sw)*iw,srcH=(SIZE/sh)*ih;
+  ctx.drawImage(img,srcX,srcY,srcW,srcH,0,0,300,300);
+  can.toBlob(function(blob){cleanup();cb(blob)},"image/jpeg",0.8);
+};
+
+};img.src=ev.target.result};reader.readAsDataURL(file)
+}
 function uploadPhoto(blob,uid,cb){if(!storage||!uid){cb(null);return}var ref=storage.ref("profilePhotos/"+uid+"/photo.jpg");ref.put(blob,{contentType:"image/jpeg"}).then(function(snap){return snap.ref.getDownloadURL()}).then(function(url){cb(url)}).catch(function(e){toast("❌ فشل رفع الصورة: "+(e.message||""));cb(null)})}
 function avatarUrl(){return ME.photoURL||null}
 function avatarEl(cls,size){var u=avatarUrl();if(u)return'<img src="'+esc(u)+'" class="'+cls+'" alt="صورة" style="width:'+size+'px;height:'+size+'px">';var init=(ME.studentName||"👤").charAt(0);return'<div class="'+cls+' avatar-placeholder" style="width:'+size+'px;height:'+size+'px;font-size:'+(size/2.5)+'px">'+esc(init)+'</div>'}
@@ -436,7 +512,7 @@ function groupsOf(st,dp,sh){var a=[];S.courses.forEach(function(x){if(x.grp&&(!s
 function regView(){
   var v=S.reg||ME,fac=v.fac||facOf(v.dept)||"",dp=depsOf(fac);
   var photoPreview=S._photoPreview||ME.photoURL;
-  var photoHtml='<div class="photo-pick"><label for="regPhoto">'+(photoPreview?'<img src="'+esc(photoPreview)+'" alt="صورة">':'<span>📷</span>')+'</label><input type="file" id="regPhoto" accept="image/*" style="display:none"><small>اضغط لاختيار صورتك الشخصية</small></div>';
+  var photoHtml='<div class="photo-pick"><div onclick="document.getElementById(\'regPhoto\').click()" style="width:90px;height:90px;border-radius:50%;border:3px dashed var(--bd);display:grid;place-items:center;cursor:pointer;overflow:hidden;background:var(--bg)">'+(photoPreview?'<img src="'+esc(photoPreview)+'" alt="صورة" style="width:100%;height:100%;object-fit:cover">':'<span style="font-size:32px;color:var(--mu)">📷</span>')+'</div><input type="file" id="regPhoto" accept="image/*" style="display:none"><small>اضغط لاختيار صورتك الشخصية</small></div>';
   return'<div class="card"><div class="t" style="margin-bottom:8px;text-align:center">'+(ME.stage?"تغيير بياناتي":"تسجيل بياناتك")+'</div>'+photoHtml+'<form class="add" data-f="reg"><input name="studentName" class="full name-input" placeholder="اسمك الكامل" value="'+esc(v.studentName||"")+'" required><select name="fac" class="full" required><option value="">اختر كليتك</option>'+opts(facNames(),fac)+'</select>'+(dp.length?'<select name="dept" class="full" required><option value="">اختر قسمك</option>'+opts(dp,v.dept)+'</select>':'<input type="hidden" name="dept" value="'+esc(fac)+'">')+'<select name="shift" class="full" required><option value="">اختر نوع الدراسة</option>'+opts(SHIFTS,v.shift||"")+'</select><select name="stage" class="full" required><option value="">اختر مرحلتك</option>'+opts(STAGES,v.stage)+'</select><select name="grp" class="full"><option value="">كل شعب المرحلة</option>'+opts(groupsOf(v.stage,v.dept,v.shift||""),v.grp)+'</select><button class="go'+(ME.stage?"":" full")+'">حفظ ودخول</button>'+(ME.stage?'<button type="button" class="go" style="background:var(--mu)" data-regc="1">إلغاء</button>':"")+'</form><div class="hint">سيعرض التطبيق جدول مرحلتك فقط. اختر كروبك (مثل A1) أو شعبتك (A)، أو اتركها فارغة لعرض كل شعب مرحلتك.</div></div>';
 }
 setTimeout(function(){if(!S.ready){S.ready=true;render()}},3000);
@@ -1633,7 +1709,7 @@ function profileView(){
   h+='</div>';
   h+='<div style="margin-top:16px;display:grid;gap:8px">';
   h+='<button class="go" data-reg="1">✏️ تعديل بياناتي</button>';
-  h+='<label class="go" for="changePhoto" style="cursor:pointer;text-align:center">📷 تغيير الصورة</label><input type="file" id="changePhoto" accept="image/*" style="display:none">';
+  h+='<button type="button" class="go" onclick="document.getElementById(\'changePhoto\').click()">📷 تغيير الصورة</button><input type="file" id="changePhoto" accept="image/*" style="display:none">';
   if(cu)h+='<button class="go" style="background:#dc2626" onclick="if(confirm(\'هل أنت متأكد من تسجيل الخروج؟\'))firebase.auth().signOut()">🚪 تسجيل خروج</button>';
   h+='</div></div>';
   return h;
@@ -1656,8 +1732,8 @@ function render(){
   var ci=$("chatInput");if(ci){ci.onkeydown=function(ev){if(ev.key==="Enter"){ev.preventDefault();sendChatMsg()}};ci.oninput=function(){S.chatText=this.value}}
   var chatBox=$("chatBox");if(chatBox&&S.tab==="chat")chatBox.scrollTop=chatBox.scrollHeight;
   var impF=$("impFile");if(impF)impF.onchange=function(){if(impF.files[0])parseImportFile(impF.files[0])};
-  var regP=$("regPhoto");if(regP)regP.onchange=function(){if(regP.files&&regP.files[0]){var file=regP.files[0];if(file.size>10*1024*1024){toast("حجم الصورة كبير جداً");return}compressPhoto(file,function(blob){S._pendingPhotoBlob=blob;var r2=new FileReader();r2.onload=function(ev){S._photoPreview=ev.target.result;render()};r2.readAsDataURL(blob)})}};
-  var chP=$("changePhoto");if(chP)chP.onchange=function(){if(chP.files&&chP.files[0]&&auth&&auth.currentUser){var file=chP.files[0];toast("⏳ جاري تحديث الصورة...");compressPhoto(file,function(blob){uploadPhoto(blob,auth.currentUser.uid,function(url){if(url){ME.photoURL=url;saveMe(ME);toast("✅ تم تحديث الصورة");render()}})})}};
+  var regP=$("regPhoto");if(regP)regP.onchange=function(){if(regP.files&&regP.files[0]){var file=regP.files[0];if(file.size>10*1024*1024){toast("حجم الصورة كبير جداً");return}showCropModal(file,function(blob){if(!blob)return;S._pendingPhotoBlob=blob;var r2=new FileReader();r2.onload=function(ev){S._photoPreview=ev.target.result;render()};r2.readAsDataURL(blob)})}};
+  var chP=$("changePhoto");if(chP)chP.onchange=function(){if(!chP.files||!chP.files[0])return;if(!auth||!auth.currentUser){toast("❌ سجل دخول أولاً");return}var file=chP.files[0];showCropModal(file,function(blob){if(!blob)return;toast("⏳ جاري تحديث الصورة...");uploadPhoto(blob,auth.currentUser.uid,function(url){if(url){ME.photoURL=url;saveMe(ME);toast("✅ تم تحديث الصورة");render()}else{toast("❌ فشل الرفع")}})})};
   renderNav();
 }
 function go(t){
