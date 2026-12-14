@@ -1843,6 +1843,17 @@ $("view").onclick=function(e){var gt=e.target.closest&&e.target.closest("[data-g
   else if(d.demote){var did=d.demote,dto=e.target.dataset.to;if(REAL!=="dev"&&REAL!=="head")return;var rlbl3={head:"رئيس قسم / عميد",prof:"أستاذ",rep:"ممثل كروب"};S._openMenu=null;if(db)db.collection("admins").doc(did).update({role:dto}).then(function(){toast("✅ تم التخفيض إلى "+rlbl3[dto]);logActivity("demote_admin","تخفيض إلى "+rlbl3[dto])}).catch(fail)}
   else if(d.restrict){var rid=d.restrict;if(REAL!=="dev"&&REAL!=="head")return;var cur2=(S.allAdmins||[]).filter(function(x){return x.id===rid})[0];var wasR=cur2&&cur2.restricted;S._openMenu=null;if(db)db.collection("admins").doc(rid).update({restricted:!wasR}).then(function(){toast(wasR?"🔓 تم إلغاء التقييد":"🔒 تم تقييد الحساب");logActivity(wasR?"unrestrict_admin":"restrict_admin",cur2?cur2.name:"")}).catch(fail)}
   else if(d.delusr){S._openMenu=null;twoTap("adm"+d.delusr,function(){del("adm",d.delusr)})}
+  else if(d.submitcomp){
+    var ct=$("compType"),cto=$("compTo"),cs=$("compSubj"),cd=$("compDetails"),ca=$("compAnon");
+    if(!ct||!cto||!cs||!cd){toast("❌ خطأ في النموذج");return}
+    if(!ct.value||!cto.value||!cs.value.trim()||!cd.value.trim()){toast("أكمل جميع الحقول");return}
+    if(!db||!auth||!auth.currentUser){toast("❌ سجل دخول أولاً");return}
+    var compData={type:ct.value,directedTo:cto.value,subject:cs.value.trim(),details:cd.value.trim(),anonymous:!!(ca&&ca.checked),status:"pending",userId:auth.currentUser.uid,userName:ca&&ca.checked?"مجهول":(ME.studentName||MYNAME||auth.currentUser.email||""),ts:Date.now()};
+    if(ME.dept)compData.dept=ME.dept;
+    if(ME.stage)compData.stage=ME.stage;
+    if(ME.grp)compData.grp=ME.grp;
+    toast("⏳ جاري إرسال الشكوى...");
+    db.collection("complaints").add(compData).then(function(){toast("✅ تم إرسال الشكوى بنجاح");ct.value="";cto.value="";cs.value="";cd.value="";if(ca)ca.checked=false;logActivity("new_complaint",compData.subject)}).catch(fail)}
   else if(d.comptab){S.compTab=d.comptab;render()}
   else if(d.compfilter){S.compFilter=d.compfilter;render()}
   else if(d.compreply){S._compReply=S._compReply===d.compreply?null:d.compreply;render()}
@@ -1889,20 +1900,6 @@ $("view").onchange=function(e){var i=e.target.id,fm=e.target.form;if(fm&&fm.data
 
 $("view").onsubmit=function(e){
   e.preventDefault();var f=e.target,col=f.dataset.f,o={};
-  // Complaint form
-  if(f.id==="compForm"){
-    var ct=$("compType"),cto=$("compTo"),cs=$("compSubj"),cd=$("compDetails"),ca=$("compAnon");
-    if(!ct||!cto||!cs||!cd)return;
-    if(!ct.value||!cto.value||!cs.value.trim()||!cd.value.trim()){toast("أكمل جميع الحقول");return}
-    if(!db||!auth||!auth.currentUser)return;
-    var compData={type:ct.value,directedTo:cto.value,subject:cs.value.trim(),details:cd.value.trim(),anonymous:!!(ca&&ca.checked),status:"pending",userId:auth.currentUser.uid,userName:ca&&ca.checked?"مجهول":(ME.studentName||MYNAME||auth.currentUser.email||""),ts:Date.now()};
-    if(ME.dept)compData.dept=ME.dept;
-    if(ME.stage)compData.stage=ME.stage;
-    if(ME.grp)compData.grp=ME.grp;
-    toast("⏳ جاري إرسال الشكوى...");
-    db.collection("complaints").add(compData).then(function(){toast("✅ تم إرسال الشكوى بنجاح");f.reset();logActivity("new_complaint",compData.subject)}).catch(fail);
-    return;
-  }
   Array.prototype.forEach.call(f.elements,function(x){if(x.name)o[x.name]=x.value.trim()});
   if(col==="reg"){if(ME.photoURL)o.photoURL=ME.photoURL;if(S._pendingPhotoBlob&&auth&&auth.currentUser){toast("⏳ جاري رفع الصورة...");var regData=o;uploadPhoto(S._pendingPhotoBlob,auth.currentUser.uid,function(url){if(url)regData.photoURL=url;saveMe(regData);S.reg=null;S.regOpen=false;S._pendingPhotoBlob=null;S._photoPreview=null;render();toast("✅ تم الحفظ")});return}saveMe(o);S.reg=null;S.regOpen=false;S._pendingPhotoBlob=null;S._photoPreview=null;render();return}
   if(col==="login"){if(S.signupMode){auth.createUserWithEmailAndPassword(o.email,o.pass).then(function(){toast("تم إنشاء الحساب بنجاح ✅");S.signupMode=false}).catch(function(e){toast(authMsg(e))});return}auth.signInWithEmailAndPassword(o.email,o.pass).catch(function(e){toast(authMsg(e))});return}
@@ -2128,24 +2125,24 @@ function complaintsView(){
       if(S._restricted){h+='<div class="card"><div class="empty">🔒 حسابك مقيّد — لا يمكنك تقديم شكوى حالياً</div></div>';return h}
       h+='<div class="card">';
       h+='<div class="t" style="margin-bottom:12px">📮 تقديم شكوى أو اقتراح</div>';
-      h+='<form id="compForm" style="display:flex;flex-direction:column;gap:10px">';
-      h+='<select id="compType" required style="padding:10px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:14px">';
+      h+='<div id="compForm" style="display:flex;flex-direction:column;gap:10px">';
+      h+='<select id="compType" style="padding:10px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:14px">';
       h+='<option value="">— نوع الشكوى —</option>';
       h+='<option value="complaint">📢 شكوى</option>';
       h+='<option value="suggestion">💡 اقتراح</option>';
       h+='<option value="inquiry">❓ استفسار</option>';
       h+='<option value="problem">⚠️ مشكلة تقنية</option>';
       h+='</select>';
-      h+='<select id="compTo" required style="padding:10px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:14px">';
+      h+='<select id="compTo" style="padding:10px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:14px">';
       h+='<option value="">— موجهة إلى —</option>';
       h+='<option value="head">رئيس القسم</option>';
       h+='<option value="dean">العميد</option>';
       h+='</select>';
-      h+='<input id="compSubj" type="text" placeholder="الموضوع" required style="padding:10px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:14px">';
-      h+='<textarea id="compDetails" placeholder="تفاصيل الشكوى..." required rows="4" style="padding:10px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:14px;resize:vertical"></textarea>';
+      h+='<input id="compSubj" type="text" placeholder="الموضوع" style="padding:10px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:14px">';
+      h+='<textarea id="compDetails" placeholder="تفاصيل الشكوى..." rows="4" style="padding:10px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:14px;resize:vertical"></textarea>';
       h+='<label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mu);cursor:pointer"><input type="checkbox" id="compAnon" style="width:18px;height:18px"> إرسال بشكل مجهول</label>';
-      h+='<button type="submit" class="go" style="background:linear-gradient(135deg,#dc2626,#b91c1c)">📮 إرسال الشكوى</button>';
-      h+='</form></div>';
+      h+='<button class="go" data-submitcomp="1" style="background:linear-gradient(135deg,#dc2626,#b91c1c)">📮 إرسال الشكوى</button>';
+      h+='</div></div>';
     }else{
       // Student's own complaints list
       var mine=S.complaints;
