@@ -340,13 +340,14 @@ function setupRole(u,r,x){
   UNSUBS.push(db.collection("chatApprovals").doc(u.uid).onSnapshot(function(d){S.chatApproval=d.exists?d.data():null;render()},function(){}));
   // complaints: students see own, dev/head see all
   if(r==="student"||r==="rep"){
-    UNSUBS.push(db.collection("complaints").where("userId","==",u.uid).orderBy("ts","desc").limit(50).onSnapshot(function(q){
+    UNSUBS.push(db.collection("complaints").where("userId","==",u.uid).limit(50).onSnapshot(function(q){
       var prev=S.complaints.length;
       S.complaints=q.docs.map(function(z){var o=z.data();o.id=z.id;return o});
+      S.complaints.sort(function(a,b){return(b.ts||0)-(a.ts||0)});
       // notify student of reply
       if(prev>0){S.complaints.forEach(function(c){if(c.reply&&!c._notified){c._notified=true;var old=S._prevComps||{};if(!old[c.id]||!old[c.id].reply){playNotifSound();showNotifBanner("📮 رد على شكواك",c.reply.slice(0,60))}}})}
       S._prevComps={};S.complaints.forEach(function(c){S._prevComps[c.id]={reply:c.reply,status:c.status}});
-      render()},function(){S.complaints=[]}));
+      render()},function(err){console.error("complaints err",err);S.complaints=[]}));
   }else{
     UNSUBS.push(db.collection("complaints").orderBy("ts","desc").limit(200).onSnapshot(function(q){
       var prev=S.complaints.length;
