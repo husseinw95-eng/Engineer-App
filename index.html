@@ -251,7 +251,7 @@ try{var _st=localStorage.getItem("curTab");if(_st)S.tab=_st}catch(e){}
 function toast(m){var t=document.getElementById("toast");if(!t){t=document.createElement("div");t.id="toast";t.className="toast";document.body.appendChild(t)}t.textContent=m;t.style.display="block";clearTimeout(t._t);t._t=setTimeout(function(){t.style.display="none"},3500)}
 function twoTap(k,fn){if(S.pend===k){S.pend=null;clearTimeout(PT);fn();render();return}S.pend=k;render();clearTimeout(PT);PT=setTimeout(function(){S.pend=null;render()},4000)}
 function delBtn(c,id){return S.pend===c+id?'<button class="x cf" data-d="'+c+'" data-id="'+id+'">تأكيد الحذف؟</button>':'<button class="x" data-d="'+c+'" data-id="'+id+'" aria-label="حذف">🗑</button>'}
-function userMenu(id,role,restricted){
+function userMenu(id,role,restricted,level){
   if(REAL!=="dev"&&REAL!=="head")return"";
   var isDv=REAL==="dev";
   var isOpen=S._openMenu===id;
@@ -267,6 +267,11 @@ function userMenu(id,role,restricted){
     h+='<div class="usr-dd-backdrop" data-closemenu="1"></div><div class="usr-dd">';
     if(canPromote)h+='<button data-promote="'+esc(id)+'" data-to="'+promTo+'">⬆️ ترقية إلى '+esc(rlbl[promTo]||"")+'</button>';
     if(canDemote)h+='<button data-demote="'+esc(id)+'" data-to="'+demTo+'">⬇️ تخفيض إلى '+esc(rlbl[demTo]||"")+'</button>';
+    // Level toggle for head role (dean/head) - only dev can set
+    if(isDv&&role==="head"){
+      if(level==="dean")h+='<button data-setlevel="'+esc(id)+'" data-lvl="head">🏛️ تحويل إلى رئيس قسم</button>';
+      else h+='<button data-setlevel="'+esc(id)+'" data-lvl="dean">🎓 تحويل إلى عميد</button>';
+    }
     h+='<button data-restrict="'+esc(id)+'">'+(restricted?'🔓 إلغاء التقييد':'🔒 تقييد الحساب')+'</button>';
     h+='<button class="dng" data-delusr="'+esc(id)+'">🗑 حذف الحساب</button>';
     h+='</div>';
@@ -276,7 +281,7 @@ function userMenu(id,role,restricted){
 function repName(){return"ممثل كروب "+((REPINFO&&REPINFO.grp)||ME.grp||"")}
 function repLabel(){return repName()+(REPINFO&&REPINFO.name?" · "+REPINFO.name:"")}
 function staffView(){return S.view==="dev"||S.view==="prof"||S.view==="head"}
-function setRole(r,restricted){S.ready=true;REAL=r;S.view=r;S._restricted=!!restricted;S.role=(r==="student"||r==="rep")?"student":"prof";if(S.role==="student")S.edit=null;render()}
+function setRole(r,restricted,level){S.ready=true;REAL=r;S.view=r;S._restricted=!!restricted;S._adminLevel=level||"";S.role=(r==="student"||r==="rep")?"student":"prof";if(S.role==="student")S.edit=null;render()}
 function fail(e){toast("تعذّر الحفظ: "+(e&&e.message&&e.message.indexOf("bytes")>-1?"حجم البيانات كبير جداً، قلّل حجم الملف":"ليست لديك صلاحية أو لا يوجد اتصال."))}
 function loadChunkedFile(col,id,fn){toast("⏳ جاري تحميل الملف...");db.collection(col).doc(id).collection("chunks").get().then(function(snap){var arr=[];snap.forEach(function(d){arr.push(d.data())});arr.sort(function(a,b){return a.i-b.i});var b64=arr.map(function(c){return c.d}).join("");var a=document.createElement("a");a.href=b64;a.download=fn||"ملف.pdf";document.body.appendChild(a);a.click();document.body.removeChild(a);toast("✅ تم التحميل")}).catch(function(e){toast("❌ فشل التحميل: "+(e.message||"خطأ"))})}
 function loadChunkedLecture(id,fn){loadChunkedFile("lectures",id,fn)}
@@ -358,7 +363,7 @@ function setupRole(u,r,x){
       S._prevCompIds=S.complaints.map(function(c){return c.id});
       render()},function(){S.complaints=[]}));
   }
-  setRole(r,x&&x.restricted);
+  setRole(r,x&&x.restricted,x&&x.level);
 }
 var CF=window.FIREBASE_CONFIG;
 if(!window.firebase||!CF||CF.apiKey==="YOUR_API_KEY"){
@@ -950,7 +955,7 @@ function repPanel(){
   h+=pend.length?pend.map(function(r){return line(r,'<button class="x" data-ap="'+r.id+'" aria-label="قبول">✅</button><button class="x" data-rj="'+r.id+'" aria-label="رفض">❌</button>')}).join(""):'<div class="m">لا توجد طلبات جديدة.</div>';
   if(REAL!=="dev")return h+'</div>';
   h+='<div class="m" style="margin:12px 0 2px">الممثلون الحاليون ('+reps.length+')</div>';
-  h+=reps.length?reps.map(function(r){return line(r,userMenu(r.id,r.role||"rep",r.restricted))}).join(""):'<div class="m">لا يوجد ممثلون.</div>';
+  h+=reps.length?reps.map(function(r){return line(r,userMenu(r.id,r.role||"rep",r.restricted,r.level))}).join(""):'<div class="m">لا يوجد ممثلون.</div>';
   return h+'</div>';
 }
 function adminPanel(){
@@ -959,17 +964,18 @@ function adminPanel(){
   var allList=(S.allAdmins||[]).filter(function(a){return isDv||a.role!=="dev"});
   var admins=allList.filter(function(a){return a.role!=="rep"});
   var reps=allList.filter(function(a){return a.role==="rep"});
-  var roleLabels={dev:"🔧 مطوّر",head:"👔 رئيس قسم / عميد",prof:"📚 أستاذ",rep:"🎓 ممثل كروب"};
+  var roleLabels={dev:"🔧 مطوّر",head:"👔 رئيس قسم",prof:"📚 أستاذ",rep:"🎓 ممثل كروب"};
+  function roleLabel(a){if(a.role==="head"&&a.level==="dean")return"🎓 عميد";return roleLabels[a.role]||a.role}
   var h='<div class="card"><div class="row" style="align-items:center"><div class="t">⚙️ إدارة المستخدمين</div><button class="x" data-admtog="1" style="font-size:14px">'+(S.adminPanel?"▲ إخفاء":"▼ عرض")+'</button></div>';
   if(!S.adminPanel)return h+'<div class="m">إدارة الأساتذة والممثلين والصلاحيات</div></div>';
   // --- قسم الإداريين ---
   h+='<div class="m" style="margin:8px 0 4px;font-weight:700">👔 الإداريون والأساتذة ('+admins.length+')</div>';
   if(admins.length){
     admins.forEach(function(a){
-      var rl=roleLabels[a.role]||a.role;
+      var rl=roleLabel(a);
       var isME=a.id===MYUID;
       var btns="";
-      if(!isME&&(isDv||a.role!=="dev"))btns=userMenu(a.id,a.role,a.restricted);
+      if(!isME&&(isDv||a.role!=="dev"))btns=userMenu(a.id,a.role,a.restricted,a.level);
       else if(isME)btns='<span class="m" style="font-size:12px">أنت</span>';
       h+='<div class="row" style="padding:8px 0;border-top:1px solid var(--bd);align-items:center"><div><div class="t" style="font-size:15px">'+esc(a.name||"بدون اسم")+' <span class="tg">'+rl+'</span>'+(a.restricted?' <span style="color:#ef4444;font-size:11px">🔒</span>':'')+'</div><div class="m" style="font-size:12px">'+(a.email?esc(a.email):"")+'</div></div>'+btns+'</div>';
     });
@@ -1783,12 +1789,13 @@ function render(){
   if(S.role==="student"&&(!ME.stage||S.regOpen)){$("view").innerHTML=loginCard()+previewBar()+regView();return}
   var edAlert=S.role==="prof"?'<div class="alert" style="background:var(--pr2);color:var(--pr)">وضع التحرير: '+(S.view==="dev"?"يمكنك تعديل الجدول والامتحانات والتبليغات":"يمكنك إضافة الامتحانات والتبليغات وتعديلها وحذفها (الجدول للعرض فقط)")+'</div>':"";
   var h=loginCard();
-  if(S.view==="head")edAlert='<div class="alert" style="background:var(--pr2);color:var(--pr)">رئيس القسم / العميد: يمكنك تعديل الامتحانات والتبليغات وقوائم الطلاب.</div>';
+  if(S.view==="head")edAlert='<div class="alert" style="background:var(--pr2);color:var(--pr)">'+(S._adminLevel==="dean"?"العميد":"رئيس القسم")+': يمكنك تعديل الامتحانات والتبليغات وقوائم الطلاب.</div>';
   if(S.view==="rep")edAlert='<div class="alert" style="background:var(--pr2);color:var(--pr)">ممثل كروب: يمكنك نشر تبليغات لكروبك وإضافة امتحانات وتحميل جدول الامتحانات.</div>';
   if(S._restricted)edAlert='<div class="alert" style="background:#fef2f2;color:#dc2626">🔒 حسابك مقيّد حالياً — يمكنك المشاهدة فقط بدون تعديل.</div>';
   if(S.tab==="home")h+=previewBar()+edAlert+(S.role==="student"?welcomeCard()+installCard()+notifCard():"")+nearBanner()+examCountdown()+searchBar()+homeTiles()+adminPanel()+'<div style="text-align:center;padding:18px 0 8px"><button data-go="about" style="background:none;border:none;color:var(--mu);font-size:13px;cursor:pointer">حول التطبيق v1.5 ⓘ</button></div>';
   else{var inner=S.tab==="sched"?schedView():S.tab==="today"?todayView():S.tab==="exams"?examsView():S.tab==="lec"?lecturesView():S.tab==="cal"?calendarView():S.tab==="assign"?assignmentsView():S.tab==="grade"?gradesView():S.tab==="chat"?chatView():S.tab==="students"?studentsView():S.tab==="att"?attendanceView():S.tab==="stats"?statsView():S.tab==="log"?actLogView():S.tab==="dash"?dashboardView():S.tab==="complaints"?complaintsView():S.tab==="about"?aboutView():S.tab==="profile"?profileView():notesView();
-  h+=secHead(S.tab)+edAlert+(S.role==="student"||S.tab==="students"||S.tab==="att"||S.tab==="stats"||S.tab==="log"||S.tab==="dash"||S.tab==="complaints"||S.tab==="about"||S.tab==="profile"?"":filterBar())+'<div class="page-enter">'+inner+'</div>';}
+  var skipBanner=(S.tab==="complaints"||S.tab==="dash"||S.tab==="about"||S.tab==="profile");
+  h+=secHead(S.tab)+(skipBanner?"":edAlert)+(S.role==="student"||S.tab==="students"||S.tab==="att"||S.tab==="stats"||S.tab==="log"||S.tab==="dash"||S.tab==="complaints"||S.tab==="about"||S.tab==="profile"?"":filterBar())+'<div class="page-enter">'+inner+'</div>';}
   $("view").innerHTML=h;
   var sf=document.getElementById("stdSearch");if(sf&&S.stdQ){sf.value=S.stdQ;sf.focus();sf.setSelectionRange(S.stdQ.length,S.stdQ.length)}
   var gs=document.getElementById("globalSearch");if(gs&&S.searchQ){gs.value=S.searchQ;gs.focus();gs.setSelectionRange(S.searchQ.length,S.searchQ.length)}
@@ -1843,6 +1850,7 @@ $("view").onclick=function(e){var gt=e.target.closest&&e.target.closest("[data-g
   else if(d.promote){var pid=d.promote,pto=e.target.dataset.to;if(REAL!=="dev"&&REAL!=="head")return;var rlbl2={head:"رئيس قسم / عميد",prof:"أستاذ",rep:"ممثل كروب"};S._openMenu=null;if(db)db.collection("admins").doc(pid).update({role:pto}).then(function(){toast("✅ تمت الترقية إلى "+rlbl2[pto]);logActivity("promote_admin","ترقية إلى "+rlbl2[pto])}).catch(fail)}
   else if(d.demote){var did=d.demote,dto=e.target.dataset.to;if(REAL!=="dev"&&REAL!=="head")return;var rlbl3={head:"رئيس قسم / عميد",prof:"أستاذ",rep:"ممثل كروب"};S._openMenu=null;if(db)db.collection("admins").doc(did).update({role:dto}).then(function(){toast("✅ تم التخفيض إلى "+rlbl3[dto]);logActivity("demote_admin","تخفيض إلى "+rlbl3[dto])}).catch(fail)}
   else if(d.restrict){var rid=d.restrict;if(REAL!=="dev"&&REAL!=="head")return;var cur2=(S.allAdmins||[]).filter(function(x){return x.id===rid})[0];var wasR=cur2&&cur2.restricted;S._openMenu=null;if(db)db.collection("admins").doc(rid).update({restricted:!wasR}).then(function(){toast(wasR?"🔓 تم إلغاء التقييد":"🔒 تم تقييد الحساب");logActivity(wasR?"unrestrict_admin":"restrict_admin",cur2?cur2.name:"")}).catch(fail)}
+  else if(d.setlevel){if(REAL!=="dev")return;var slid=d.setlevel,slvl=e.target.dataset.lvl;S._openMenu=null;if(db)db.collection("admins").doc(slid).update({level:slvl}).then(function(){var ll=slvl==="dean"?"عميد":"رئيس قسم";toast("✅ تم التحويل إلى "+ll);logActivity("set_level","تحويل إلى "+ll)}).catch(fail)}
   else if(d.delusr){S._openMenu=null;twoTap("adm"+d.delusr,function(){del("adm",d.delusr)})}
   else if(d.submitcomp){
     var ct=$("compType"),cto=$("compTo"),cs=$("compSubj"),cd=$("compDetails"),ca=$("compAnon");
@@ -2110,14 +2118,17 @@ function exportExamsExcel(){
 }
 
 // === Complaints View ===
+function compBadge(st){return st==="pending"?'<span style="background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:8px;font-size:11px;font-weight:700">⏳ قيد المراجعة</span>':st==="resolved"?'<span style="background:#d1fae5;color:#065f46;padding:2px 8px;border-radius:8px;font-size:11px;font-weight:700">✅ تم الحل</span>':st==="rejected"?'<span style="background:#fee2e2;color:#991b1b;padding:2px 8px;border-radius:8px;font-size:11px;font-weight:700">❌ مرفوض</span>':'<span style="background:#e0e7ff;color:#3730a3;padding:2px 8px;border-radius:8px;font-size:11px;font-weight:700">👁 تمت المراجعة</span>'}
+function compTypeLbl(t){var m={complaint:"📢 شكوى",suggestion:"💡 اقتراح",inquiry:"❓ استفسار",problem:"⚠️ مشكلة تقنية"};return m[t]||t}
+function compBorderColor(st){return st==="pending"?"#f59e0b":st==="resolved"?"#10b981":st==="reviewed"?"#6366f1":"#ef4444"}
 function complaintsView(){
   var h='';
-  var isAdmin=(REAL==="dev"||REAL==="head"||REAL==="prof");
   var isManager=(REAL==="dev"||REAL==="head");
+  // Get admin level for head role
+  var myLevel=S._adminLevel||"";// "dean" or "head"
 
   // Student/Rep view
   if(!isManager){
-    // Tabs: form vs my complaints
     h+='<div style="display:flex;gap:8px;margin-bottom:14px">';
     h+='<button class="go" data-comptab="form" style="flex:1;background:'+(S.compTab==="form"?"var(--pr)":"var(--card)")+';color:'+(S.compTab==="form"?"#fff":"var(--tx)")+';border:'+(S.compTab==="form"?"none":"1px solid var(--bd)")+'">📝 تقديم شكوى</button>';
     h+='<button class="go" data-comptab="list" style="flex:1;background:'+(S.compTab==="list"?"var(--pr)":"var(--card)")+';color:'+(S.compTab==="list"?"#fff":"var(--tx)")+';border:'+(S.compTab==="list"?"none":"1px solid var(--bd)")+'">📋 شكاواي</button>';
@@ -2146,24 +2157,21 @@ function complaintsView(){
       h+='<button class="go" data-submitcomp="1" style="background:linear-gradient(135deg,#dc2626,#b91c1c)">📮 إرسال الشكوى</button>';
       h+='</div></div>';
     }else{
-      // Student's own complaints list
       var mine=S.complaints;
       if(!mine.length){h+='<div class="card"><div class="empty">📭 لم تقدم أي شكاوى بعد</div></div>';return h}
       mine.forEach(function(c){
-        var statusBadge=c.status==="pending"?'<span style="background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:8px;font-size:11px;font-weight:700">⏳ قيد المراجعة</span>':c.status==="resolved"?'<span style="background:#d1fae5;color:#065f46;padding:2px 8px;border-radius:8px;font-size:11px;font-weight:700">✅ تم الحل</span>':c.status==="rejected"?'<span style="background:#fee2e2;color:#991b1b;padding:2px 8px;border-radius:8px;font-size:11px;font-weight:700">❌ مرفوض</span>':'<span style="background:#e0e7ff;color:#3730a3;padding:2px 8px;border-radius:8px;font-size:11px;font-weight:700">👁 تمت المراجعة</span>';
-        var typeLbl={complaint:"📢 شكوى",suggestion:"💡 اقتراح",inquiry:"❓ استفسار",problem:"⚠️ مشكلة تقنية"};
         var toLbl=c.directedTo==="dean"?"العميد":"رئيس القسم";
-        h+='<div class="card" style="border-right:4px solid '+(c.status==="pending"?"#f59e0b":c.status==="resolved"?"#10b981":"#ef4444")+'">';
+        h+='<div class="card" style="border-right:4px solid '+compBorderColor(c.status)+'">';
         h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">';
-        h+='<span style="font-size:12px;color:var(--mu)">'+(typeLbl[c.type]||c.type)+' · إلى '+esc(toLbl)+'</span>';
-        h+=statusBadge+'</div>';
+        h+='<span style="font-size:12px;color:var(--mu)">'+compTypeLbl(c.type)+' · إلى '+esc(toLbl)+'</span>';
+        h+=compBadge(c.status)+'</div>';
         h+='<div class="t" style="font-size:15px;margin-bottom:4px">'+esc(c.subject)+'</div>';
         h+='<div style="font-size:13px;color:var(--mu);margin-bottom:6px;line-height:1.5">'+esc(c.details).replace(/\n/g,"<br>")+'</div>';
         if(c.reply){
           h+='<div style="background:var(--bg);border-radius:10px;padding:10px 12px;margin-top:8px;border-right:3px solid var(--pr)">';
           h+='<div style="font-size:11px;color:var(--pr);font-weight:700;margin-bottom:4px">💬 الرد:</div>';
           h+='<div style="font-size:13px;color:var(--tx);line-height:1.5">'+esc(c.reply).replace(/\n/g,"<br>")+'</div>';
-          if(c.repliedBy)h+='<div style="font-size:11px;color:var(--mu);margin-top:4px">— '+esc(c.repliedBy)+'</div>';
+          if(c.repliedBy||c.repliedAt)h+='<div style="font-size:11px;color:var(--mu);margin-top:4px;display:flex;justify-content:space-between">'+(c.repliedBy?'<span>— '+esc(c.repliedBy)+'</span>':'')+(c.repliedAt?'<span>'+timeAgo(c.repliedAt)+'</span>':'')+'</div>';
           h+='</div>';
         }
         h+='<div style="font-size:11px;color:var(--mu);margin-top:6px">'+timeAgo(c.ts)+(c.anonymous?" · 🕶 مجهول":"")+'</div>';
@@ -2174,56 +2182,83 @@ function complaintsView(){
   }
 
   // Head/Dev management view
-  h+='<div style="display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap">';
-  var filters=[{k:"all",l:"الكل"},{k:"pending",l:"⏳ قيد المراجعة"},{k:"reviewed",l:"👁 تمت المراجعة"},{k:"resolved",l:"✅ محلولة"},{k:"rejected",l:"❌ مرفوضة"}];
+  // Filter complaints by level: dean sees only dean-directed, head sees only head-directed, dev sees all
+  var allComps=S.complaints;
+  if(REAL==="head"&&myLevel==="dean")allComps=allComps.filter(function(c){return c.directedTo==="dean"});
+  else if(REAL==="head"&&myLevel==="head")allComps=allComps.filter(function(c){return c.directedTo==="head"});
+  // dev sees all
+
+  // Stats summary (4 cards)
+  var pending=allComps.filter(function(c){return c.status==="pending"}).length;
+  var reviewed=allComps.filter(function(c){return c.status==="reviewed"}).length;
+  var resolved=allComps.filter(function(c){return c.status==="resolved"}).length;
+  var rejected=allComps.filter(function(c){return c.status==="rejected"}).length;
+  h+='<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px">';
+  h+='<div class="card" style="text-align:center;padding:10px 4px"><div style="font-size:20px;font-weight:800;color:#f59e0b">'+pending+'</div><div style="font-size:10px;color:var(--mu)">⏳ قيد المراجعة</div></div>';
+  h+='<div class="card" style="text-align:center;padding:10px 4px"><div style="font-size:20px;font-weight:800;color:#6366f1">'+reviewed+'</div><div style="font-size:10px;color:var(--mu)">👁 مراجعة</div></div>';
+  h+='<div class="card" style="text-align:center;padding:10px 4px"><div style="font-size:20px;font-weight:800;color:#10b981">'+resolved+'</div><div style="font-size:10px;color:var(--mu)">✅ محلولة</div></div>';
+  h+='<div class="card" style="text-align:center;padding:10px 4px"><div style="font-size:20px;font-weight:800;color:#ef4444">'+rejected+'</div><div style="font-size:10px;color:var(--mu)">❌ مرفوضة</div></div>';
+  h+='</div>';
+
+  // Horizontal filter tabs
+  var total=allComps.length;
+  var filters=[{k:"all",l:"الكل ("+total+")"},{k:"pending",l:"⏳ ("+pending+")"},{k:"reviewed",l:"👁 ("+reviewed+")"},{k:"resolved",l:"✅ ("+resolved+")"},{k:"rejected",l:"❌ ("+rejected+")"}];
+  h+='<div style="display:flex;gap:6px;margin-bottom:14px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch">';
   filters.forEach(function(f){
-    h+='<button class="go" data-compfilter="'+f.k+'" style="font-size:12px;padding:6px 12px;background:'+(S.compFilter===f.k?"var(--pr)":"var(--card)")+';color:'+(S.compFilter===f.k?"#fff":"var(--tx)")+';border:'+(S.compFilter===f.k?"none":"1px solid var(--bd)")+'">'+f.l+'</button>';
+    var on=S.compFilter===f.k;
+    h+='<button class="go" data-compfilter="'+f.k+'" style="flex-shrink:0;font-size:12px;padding:6px 14px;border-radius:20px;background:'+(on?"var(--pr)":"var(--card)")+';color:'+(on?"#fff":"var(--mu)")+';border:'+(on?"none":"1px solid var(--bd)")+';font-weight:600">'+f.l+'</button>';
   });
   h+='</div>';
 
-  var list=S.complaints;
+  var list=allComps;
   if(S.compFilter!=="all")list=list.filter(function(c){return c.status===S.compFilter});
 
-  // Stats summary
-  var pending=S.complaints.filter(function(c){return c.status==="pending"}).length;
-  var resolved=S.complaints.filter(function(c){return c.status==="resolved"}).length;
-  var total=S.complaints.length;
-  h+='<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px">';
-  h+='<div class="card" style="text-align:center;padding:12px"><div style="font-size:22px;font-weight:800;color:#f59e0b">'+pending+'</div><div style="font-size:11px;color:var(--mu)">قيد المراجعة</div></div>';
-  h+='<div class="card" style="text-align:center;padding:12px"><div style="font-size:22px;font-weight:800;color:#10b981">'+resolved+'</div><div style="font-size:11px;color:var(--mu)">محلولة</div></div>';
-  h+='<div class="card" style="text-align:center;padding:12px"><div style="font-size:22px;font-weight:800;color:var(--pr)">'+total+'</div><div style="font-size:11px;color:var(--mu)">المجموع</div></div>';
-  h+='</div>';
-
-  if(!list.length){h+='<div class="card"><div class="empty">📭 لا توجد شكاوى'+( S.compFilter!=="all"?" بهذا الفلتر":"")+'</div></div>';return h}
+  if(!list.length){h+='<div class="card"><div class="empty">📭 لا توجد شكاوى'+(S.compFilter!=="all"?" بهذا الفلتر":"")+'</div></div>';return h}
 
   list.forEach(function(c){
-    var statusBadge=c.status==="pending"?'<span style="background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:8px;font-size:11px;font-weight:700">⏳ قيد المراجعة</span>':c.status==="resolved"?'<span style="background:#d1fae5;color:#065f46;padding:2px 8px;border-radius:8px;font-size:11px;font-weight:700">✅ تم الحل</span>':c.status==="rejected"?'<span style="background:#fee2e2;color:#991b1b;padding:2px 8px;border-radius:8px;font-size:11px;font-weight:700">❌ مرفوض</span>':'<span style="background:#e0e7ff;color:#3730a3;padding:2px 8px;border-radius:8px;font-size:11px;font-weight:700">👁 تمت المراجعة</span>';
-    var typeLbl={complaint:"📢 شكوى",suggestion:"💡 اقتراح",inquiry:"❓ استفسار",problem:"⚠️ مشكلة تقنية"};
     var toLbl=c.directedTo==="dean"?"العميد":"رئيس القسم";
-    h+='<div class="card" style="border-right:4px solid '+(c.status==="pending"?"#f59e0b":c.status==="resolved"?"#10b981":"#ef4444")+'">';
+    h+='<div class="card" style="border-right:4px solid '+compBorderColor(c.status)+'">';
     h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">';
-    h+='<span style="font-size:12px;color:var(--mu)">'+(typeLbl[c.type]||c.type)+' · إلى '+esc(toLbl)+'</span>';
-    h+=statusBadge+'</div>';
+    h+='<span style="font-size:12px;color:var(--mu)">'+compTypeLbl(c.type)+' · إلى '+esc(toLbl)+'</span>';
+    h+=compBadge(c.status)+'</div>';
     h+='<div class="t" style="font-size:15px;margin-bottom:4px">'+esc(c.subject)+'</div>';
     h+='<div style="font-size:13px;color:var(--mu);margin-bottom:6px;line-height:1.5">'+esc(c.details).replace(/\n/g,"<br>")+'</div>';
-    h+='<div style="font-size:11px;color:var(--mu);margin-bottom:8px">من: '+(c.anonymous?"🕶 مجهول":esc(c.userName||"غير معروف"))+' · '+timeAgo(c.ts)+'</div>';
+    // Student info with avatar
+    var sName=c.anonymous?"🕶 مجهول":esc(c.userName||"غير معروف");
+    var sInfo="";
+    if(!c.anonymous){
+      var parts=[];
+      if(c.stage)parts.push("المرحلة "+esc(c.stage));
+      if(c.grp)parts.push("كروب "+esc(c.grp));
+      if(c.dept)parts.push(esc(c.dept));
+      if(parts.length)sInfo=' · '+parts.join(" · ");
+    }
+    var avatarLetter=c.anonymous?"؟":(c.userName||"غ").charAt(0);
+    h+='<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">';
+    h+='<div style="width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700;flex-shrink:0">'+avatarLetter+'</div>';
+    h+='<div style="font-size:12px;color:var(--mu)">'+sName+sInfo+' · '+timeAgo(c.ts)+'</div>';
+    h+='</div>';
 
     if(c.reply){
       h+='<div style="background:var(--bg);border-radius:10px;padding:10px 12px;margin-bottom:8px;border-right:3px solid var(--pr)">';
       h+='<div style="font-size:11px;color:var(--pr);font-weight:700;margin-bottom:4px">💬 الرد:</div>';
       h+='<div style="font-size:13px;color:var(--tx);line-height:1.5">'+esc(c.reply).replace(/\n/g,"<br>")+'</div>';
-      if(c.repliedBy)h+='<div style="font-size:11px;color:var(--mu);margin-top:4px">— '+esc(c.repliedBy)+'</div>';
+      if(c.repliedBy||c.repliedAt)h+='<div style="font-size:11px;color:var(--mu);margin-top:4px;display:flex;justify-content:space-between">'+(c.repliedBy?'<span>— '+esc(c.repliedBy)+'</span>':'')+(c.repliedAt?'<span>'+timeAgo(c.repliedAt)+'</span>':'')+'</div>';
       h+='</div>';
     }
 
-    // Action buttons
-    if(c.status==="pending"||c.status==="reviewed"){
+    // Action buttons - always show for pending/reviewed, plus delete for dev on any status
+    var showActions=(c.status==="pending"||c.status==="reviewed");
+    var showDel=(REAL==="dev");
+    if(showActions||showDel){
       h+='<div style="display:flex;gap:6px;flex-wrap:wrap">';
-      if(c.status==="pending")h+='<button class="go" data-compmark="'+c.id+'" data-newst="reviewed" style="font-size:12px;padding:5px 10px;background:#6366f1">👁 تمت المراجعة</button>';
-      h+='<button class="go" data-compreply="'+c.id+'" style="font-size:12px;padding:5px 10px;background:#2563eb">💬 رد</button>';
-      h+='<button class="go" data-compmark="'+c.id+'" data-newst="resolved" style="font-size:12px;padding:5px 10px;background:#10b981">✅ حل</button>';
-      h+='<button class="go" data-compmark="'+c.id+'" data-newst="rejected" style="font-size:12px;padding:5px 10px;background:#ef4444">❌ رفض</button>';
-      if(REAL==="dev")h+='<button class="go" data-delcomp="'+c.id+'" style="font-size:12px;padding:5px 10px;background:#991b1b">🗑 حذف</button>';
+      if(showActions){
+        if(c.status==="pending")h+='<button class="go" data-compmark="'+c.id+'" data-newst="reviewed" style="font-size:11px;padding:5px 10px;border-radius:8px;background:#6366f1">👁 مراجعة</button>';
+        h+='<button class="go" data-compreply="'+c.id+'" style="font-size:11px;padding:5px 10px;border-radius:8px;background:#2563eb">💬 رد</button>';
+        h+='<button class="go" data-compmark="'+c.id+'" data-newst="resolved" style="font-size:11px;padding:5px 10px;border-radius:8px;background:#10b981">✅ حل</button>';
+        h+='<button class="go" data-compmark="'+c.id+'" data-newst="rejected" style="font-size:11px;padding:5px 10px;border-radius:8px;background:#ef4444">❌ رفض</button>';
+      }
+      if(showDel)h+='<button class="go" data-delcomp="'+c.id+'" style="font-size:11px;padding:5px 10px;border-radius:8px;background:#991b1b">🗑 حذف</button>';
       h+='</div>';
     }
 
