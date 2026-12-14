@@ -1861,6 +1861,7 @@ $("view").onclick=function(e){var gt=e.target.closest&&e.target.closest("[data-g
   else if(d.cancelreply){S._compReply=null;render()}
   else if(d.sendreply){var cid=d.sendreply;var rt=document.getElementById("compReplyText");if(!rt||!rt.value.trim()){toast("اكتب الرد");return}if(db)db.collection("complaints").doc(cid).update({reply:rt.value.trim(),repliedBy:MYNAME||"إدارة",repliedAt:Date.now(),status:"reviewed"}).then(function(){S._compReply=null;toast("✅ تم إرسال الرد");logActivity("reply_complaint","رد على شكوى")}).catch(fail)}
   else if(d.compmark){var cmid=d.compmark,newSt=d.newst||e.target.dataset.newst;if(db)db.collection("complaints").doc(cmid).update({status:newSt}).then(function(){var lbl={resolved:"resolve_complaint",rejected:"reject_complaint",reviewed:"review_complaint"};toast("✅ تم تحديث الحالة");logActivity(lbl[newSt]||"update_complaint","تحديث حالة شكوى")}).catch(fail)}
+  else if(d.delcomp){if(REAL!=="dev")return;twoTap("comp"+d.delcomp,function(){if(db)db.collection("complaints").doc(d.delcomp).delete().then(function(){toast("🗑 تم حذف الشكوى");logActivity("delete_complaint","حذف شكوى")}).catch(fail)})}
   else if(d.hideinst){try{localStorage.setItem("hideInstall","1")}catch(x){}render()}
   else if(d.notif){try{Notification.requestPermission().then(function(){saveFcmToken();render()})}catch(x){}}
   else if(d.signup){S.signupMode=!S.signupMode;render()}
@@ -2222,6 +2223,7 @@ function complaintsView(){
       h+='<button class="go" data-compreply="'+c.id+'" style="font-size:12px;padding:5px 10px;background:#2563eb">💬 رد</button>';
       h+='<button class="go" data-compmark="'+c.id+'" data-newst="resolved" style="font-size:12px;padding:5px 10px;background:#10b981">✅ حل</button>';
       h+='<button class="go" data-compmark="'+c.id+'" data-newst="rejected" style="font-size:12px;padding:5px 10px;background:#ef4444">❌ رفض</button>';
+      if(REAL==="dev")h+='<button class="go" data-delcomp="'+c.id+'" style="font-size:12px;padding:5px 10px;background:#991b1b">🗑 حذف</button>';
       h+='</div>';
     }
 
