@@ -319,7 +319,7 @@ var SEED={courses:[],exams:[],notes:[]};
 try{SEED=JSON.parse($("data").textContent)}catch(e){}
 var APP_VERSION=1,REAL="student",MYNAME="",MYUID="",REPINFO={},UNSUBS=[],PT=null,db=null,auth=null;
 S.reqs=[];S.reps=[];S.allAdmins=[];S.myReq=null;S.pend=null;S.rr=null;S.students=[];S.adminPanel=false;S.addAdmOpen=false;S.addRepOpen=false;S.signupMode=false;S.searchQ="";S.stdQ="";S.actLog=[];S.lectures=[];S.statsTab="overview";S.attendance=[];S.attDate=new Date().toISOString().slice(0,10);S.attMarks={};S.attSaved=false;S.attStage="";S.attGrp="";S.calendar=[];S.assignments=[];S.grades=[];S.chatMsgs=[];S.chatText="";S.chatApproval=null;S.chatReqs=[];S.chatNameInput="";S.complaints=[];S.compTab="form";S.compFilter="all";S._notifFilter="all";
-try{var _st=localStorage.getItem("curTab");if(_st)S.tab=_st}catch(e){}
+try{var _st=localStorage.getItem("curTab");var _validTabs=["home","sched","today","exams","lec","cal","assign","grade","chat","students","att","stats","log","dash","complaints","allnotif","about","profile","notes"];if(_st&&_validTabs.indexOf(_st)>=0)S.tab=_st;else{S.tab="home";localStorage.setItem("curTab","home")}}catch(e){}
 function toast(m){var t=document.getElementById("toast");if(!t){t=document.createElement("div");t.id="toast";t.className="toast";document.body.appendChild(t)}t.textContent=m;t.style.display="block";clearTimeout(t._t);t._t=setTimeout(function(){t.style.display="none"},3500)}
 function twoTap(k,fn){if(S.pend===k){S.pend=null;clearTimeout(PT);fn();render();return}S.pend=k;render();clearTimeout(PT);PT=setTimeout(function(){S.pend=null;render()},4000)}
 function delBtn(c,id){return S.pend===c+id?'<button class="x cf" data-d="'+c+'" data-id="'+id+'">تأكيد الحذف؟</button>':'<button class="x" data-d="'+c+'" data-id="'+id+'" aria-label="حذف">🗑</button>'}
@@ -1866,7 +1866,7 @@ function render(){
   if(S.view==="rep")edAlert='<div class="alert" style="background:var(--pr2);color:var(--pr)">ممثل كروب: يمكنك نشر تبليغات لكروبك وإضافة امتحانات وتحميل جدول الامتحانات.</div>';
   if(S._restricted)edAlert='<div class="alert" style="background:#fef2f2;color:#dc2626">🔒 حسابك مقيّد حالياً — يمكنك المشاهدة فقط بدون تعديل.</div>';
   if(S.tab==="home")h+=previewBar()+edAlert+(S.role==="student"?welcomeCard()+installCard()+notifCard():"")+nearBanner()+examCountdown()+searchBar()+homeTiles()+adminPanel()+'<div style="text-align:center;padding:18px 0 8px"><button data-go="about" style="background:none;border:none;color:var(--mu);font-size:13px;cursor:pointer">حول التطبيق v1.5 ⓘ</button></div>';
-  else{var inner=S.tab==="sched"?schedView():S.tab==="today"?todayView():S.tab==="exams"?examsView():S.tab==="lec"?lecturesView():S.tab==="cal"?calendarView():S.tab==="assign"?assignmentsView():S.tab==="grade"?gradesView():S.tab==="chat"?chatView():S.tab==="students"?studentsView():S.tab==="att"?attendanceView():S.tab==="stats"?statsView():S.tab==="log"?actLogView():S.tab==="dash"?dashboardView():S.tab==="complaints"?complaintsView():S.tab==="allnotif"?allNotifsView():S.tab==="about"?aboutView():S.tab==="profile"?profileView():notesView();
+  else{var inner;try{inner=S.tab==="sched"?schedView():S.tab==="today"?todayView():S.tab==="exams"?examsView():S.tab==="lec"?lecturesView():S.tab==="cal"?calendarView():S.tab==="assign"?assignmentsView():S.tab==="grade"?gradesView():S.tab==="chat"?chatView():S.tab==="students"?studentsView():S.tab==="att"?attendanceView():S.tab==="stats"?statsView():S.tab==="log"?actLogView():S.tab==="dash"?dashboardView():S.tab==="complaints"?complaintsView():S.tab==="allnotif"?allNotifsView():S.tab==="about"?aboutView():S.tab==="profile"?profileView():notesView()}catch(viewErr){console.error("View error ["+S.tab+"]:",viewErr);inner='<div class="empty" style="padding:40px 20px;text-align:center"><div style="font-size:40px;margin-bottom:12px">⚠️</div><div style="font-size:15px;color:#666;margin-bottom:16px">حدث خطأ في عرض هذا القسم</div><button class="go" data-go="home" style="width:auto;padding:10px 28px;font-size:14px">الرجوع للرئيسية</button></div>'}
   var skipBanner=(S.tab==="complaints"||S.tab==="dash"||S.tab==="about"||S.tab==="profile"||S.tab==="allnotif");
   h+=secHead(S.tab)+(skipBanner?"":edAlert)+(S.role==="student"||S.tab==="students"||S.tab==="att"||S.tab==="stats"||S.tab==="log"||S.tab==="dash"||S.tab==="complaints"||S.tab==="allnotif"||S.tab==="about"||S.tab==="profile"?"":filterBar())+'<div class="page-enter">'+inner+'</div>';}
   $("view").innerHTML=h;
@@ -1879,18 +1879,27 @@ function render(){
   renderNav();
 }
 document.getElementById("globalPhotoInput").onchange=function(){var gpi=this;if(!gpi.files||!gpi.files[0])return;var file=gpi.files[0];var mode=gpi._mode||"reg";gpi.value="";if(file.size>10*1024*1024){toast("حجم الصورة كبير جداً");return}if(mode==="reg"){showCropModal(file,function(blob){if(!blob)return;S._pendingPhotoBlob=blob;cachePhotoLocal(blob);var r2=new FileReader();r2.onload=function(ev){S._photoPreview=ev.target.result;render()};r2.readAsDataURL(blob)})}else{if(!auth||!auth.currentUser){toast("❌ سجل دخول أولاً");return}showCropModal(file,function(blob){if(!blob)return;cachePhotoLocal(blob);toast("⏳ جاري تحديث الصورة...");uploadPhoto(blob,auth.currentUser.uid,function(url){if(url){ME.photoURL=url;saveMe(ME);toast("✅ تم تحديث الصورة");render()}else{toast("❌ فشل الرفع")}})})}};
+var _navStack=[];
 function go(t){
   if(t==="home"){
-    if(history.state&&history.state.t){history.back();return}
+    if(_navStack.length>0){_navStack=[];history.back();return}
     S.tab="home";S.edit=null;try{localStorage.setItem("curTab","home")}catch(e){}render();window.scrollTo(0,0);return;
   }
-  var from=S.tab;S.tab=t;S.edit=null;S.addOpen=false;S.openGrp=null;S.importing=false;
+  var from=S.tab;
+  if(from!==t){_navStack.push(from)}
+  S.tab=t;S.edit=null;S.addOpen=false;S.openGrp=null;S.importing=false;
   try{localStorage.setItem("curTab",t)}catch(e){}
-  try{if(from==="home")history.pushState({t:t},"");else history.replaceState({t:t},"")}catch(e){}
+  try{history.pushState({t:t,stack:_navStack.slice()},"");}catch(e){}
   render();window.scrollTo(0,0);
   if(t==="notes"&&S.role==="student")setTimeout(function(){if(S.tab==="notes"){countViews();saveRead(S.notes.map(function(n){return n.id}));render()}},1500);
 }
-addEventListener("popstate",function(){S.tab="home";S.edit=null;render()});
+addEventListener("popstate",function(e){
+  if(e.state&&e.state.stack&&e.state.stack.length>0){
+    _navStack=e.state.stack;var prev=_navStack.pop();S.tab=prev;S.edit=null;try{localStorage.setItem("curTab",prev)}catch(ex){}render();window.scrollTo(0,0);
+  }else{
+    _navStack=[];S.tab="home";S.edit=null;try{localStorage.setItem("curTab","home")}catch(ex){}render();window.scrollTo(0,0);
+  }
+});
 $("bell").onclick=function(){S._notifFilter="all";go("allnotif");setTimeout(function(){if(S.tab==="allnotif"){markAllNotifsSeen();render()}},2000)};
 $("view").onclick=function(e){var gt=e.target.closest&&e.target.closest("[data-go]");if(gt){go(gt.dataset.go);return}
   var hb=e.target.closest&&e.target.closest("[data-hist]");if(hb){var hp=hb.dataset.hist.split(":");S.hist[hp[0]]=hp[1]==="1";render();return}
@@ -2113,7 +2122,7 @@ $("view").onsubmit=function(e){
   }
   add(col,o);
 };
-try{history.replaceState(null,"")}catch(e){}
+try{history.replaceState({t:"home",stack:[]},"");}catch(e){}
 // Bottom navigation
 var navEl=document.createElement("nav");navEl.className="bnav";navEl.id="bnav";document.body.appendChild(navEl);
 var NAVS=[["home","الرئيسية",svg('<path d="M3 10.5L12 3l9 7.5V20a1.5 1.5 0 0 1-1.5 1.5h-4.75v-6.25h-3.5v6.25H5.5A1.5 1.5 0 0 1 4 20z"/>')],["today","اليوم",IC.today],["sched","الجدول",IC.sched],["notes","التبليغات",IC.notes],["exams","الامتحانات",IC.exams],["students","الطلاب",IC.students]];
