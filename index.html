@@ -912,18 +912,28 @@ function parseExamFile(file){
         var hdr=data[hdrIdx].map(function(x){return String(x||"")});
         var stageCols=detectStage(hdr);
         if(stageCols.length>0){
-          var dayCol=-1;
-          for(var di2=0;di2<hdr.length;di2++){if(/يوم|اليوم|day/i.test(hdr[di2])){dayCol=di2;break}}
-          if(dayCol<0){for(var di3=0;di3<hdr.length;di3++){if(stageCols.every(function(sc){return sc.col!==di3})){dayCol=di3;break}}}
+          var dayCol=-1,dateCol=-1;
+          for(var di2=0;di2<hdr.length;di2++){
+            var ht=hdr[di2].trim();
+            if(/^(اليوم|يوم|day)$/i.test(ht)&&dayCol<0)dayCol=di2;
+            if(/تاريخ|date/i.test(ht)&&dateCol<0)dateCol=di2;
+          }
+          if(dayCol<0&&dateCol<0){
+            var nonStage=[];for(var di3=0;di3<hdr.length;di3++){if(stageCols.every(function(sc){return sc.col!==di3}))nonStage.push(di3)}
+            if(nonStage.length>=2){dayCol=nonStage[0];dateCol=nonStage[1]}
+            else if(nonStage.length===1){dateCol=nonStage[0]}
+          }
           var lastDate="";
           for(var r=hdrIdx+1;r<data.length;r++){
             var row=data[r];if(!row||!row.length)continue;
-            var dayCell=dayCol>=0?String(row[dayCol]||""):"";
-            var dateVal=extractDateFromCell(dayCell);
+            var dateVal="";
+            if(dateCol>=0){dateVal=extractDateFromCell(String(row[dateCol]||""))}
+            if(!dateVal&&dayCol>=0){dateVal=extractDateFromCell(String(row[dayCol]||""))}
+            if(!dateVal){for(var sc2=0;sc2<row.length;sc2++){var tv=extractDateFromCell(String(row[sc2]||""));if(tv){dateVal=tv;break}}}
             if(dateVal)lastDate=dateVal;
-            else if(!dateVal&&lastDate)dateVal=lastDate;
+            else dateVal=lastDate;
             var hasData=false;
-            for(var cc=0;cc<row.length;cc++){if(cc!==dayCol&&String(row[cc]||"").trim().length>2){hasData=true;break}}
+            for(var cc=0;cc<row.length;cc++){if(stageCols.every(function(sc){return sc.col!==cc})&&cc!==dayCol&&cc!==dateCol&&String(row[cc]||"").trim().length>2){hasData=true;break}}
             if(!hasData)continue;
             stageCols.forEach(function(sc){
               var cellVal=String(row[sc.col]||"").trim();
