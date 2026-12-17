@@ -679,8 +679,12 @@ function formHtml(col){
   var fieldsHtml=F[col].map(function(f){if(col==="exams"&&f[0]==="course"){return'<select name="course" class="full" required>'+examCourseOpts(v.dept||"",v.course||"")+'</select>'}return inp(f,v)}).join("");
   var scopeHtml="";
   if(col==="exams"&&S.view!=="rep"){
-    scopeHtml='<input type="hidden" name="dept" value="'+esc(FL.dept||"")+'"><input type="hidden" name="shift" value="'+esc(FL.shift||"")+'"><input type="hidden" name="stage" value="'+esc(FL.stage||"")+'">';
-    if(FL.dept||FL.shift||FL.stage){var scopeTxt="يُضاف إلى: "+(FL.dept||"كل الأقسام")+" · "+(FL.shift||"كل الدوامات")+" · "+(FL.stage?"المرحلة "+FL.stage:"كل المراحل");scopeHtml+='<div class="m full" style="padding:4px 8px;background:var(--pr2);border-radius:8px;color:var(--pr);font-size:12px;text-align:center">'+scopeTxt+'</div>'}
+    scopeHtml='<input type="hidden" name="dept" value="'+esc(FL.dept||"")+'"><input type="hidden" name="shift" value="'+esc(FL.shift||"")+'">';
+    var edStages=ed&&v.stage?[v.stage]:[];
+    scopeHtml+='<div class="full" style="padding:8px 10px;background:var(--bg);border:1px solid var(--bd);border-radius:10px"><div style="font-size:12px;color:var(--mu);margin-bottom:6px;font-weight:700">المراحل المستهدفة:</div><div style="display:flex;flex-wrap:wrap;gap:8px">';
+    scopeHtml+='<label style="display:flex;align-items:center;gap:4px;cursor:pointer;font-size:13px"><input type="checkbox" name="stageAll" value="all" style="accent-color:var(--pr)"> <b>كل المراحل</b></label>';
+    STAGES.forEach(function(st){var chk=edStages.indexOf(st)>=0?" checked":"";scopeHtml+='<label style="display:flex;align-items:center;gap:4px;cursor:pointer;font-size:13px"><input type="checkbox" name="stages" value="'+esc(st)+'"'+chk+' style="accent-color:var(--pr)"> '+esc(st)+'</label>'});
+    scopeHtml+='</div></div>';
   }else if(S.view==="rep"){
     scopeHtml='<input type="hidden" name="shift" value="'+esc(REPINFO.shift||"")+'"><select name="target" class="full"><option value="grp">إرسال إلى كروبي فقط ('+esc(REPINFO.grp||ME.grp||"")+')</option><option value="stage">إرسال إلى كل المرحلة ('+esc(REPINFO.stage||ME.stage||"")+')</option></select><div class="m full" style="padding:2px 4px">يظهر التبليغ باسم «'+esc(repLabel())+'».</div>';
   }else{
@@ -2094,7 +2098,9 @@ $("view").onclick=function(e){var gt=e.target.closest&&e.target.closest("[data-g
   var da=e.target.closest&&e.target.closest("[data-delatt]");if(da){var aid=da.dataset.delatt;twoTap("delatt"+aid,function(){if(db)db.collection("attendance").doc(aid).delete().then(function(){toast("تم حذف سجل الحضور");logActivity("delete_attendance","حذف سجل حضور")}).catch(fail)});return}
   var dl=e.target.closest&&e.target.closest("[data-dellog]");if(dl){var lid=dl.dataset.dellog;twoTap("dellog"+lid,function(){if(db)db.collection("activityLog").doc(lid).delete().then(function(){toast("تم حذف النشاط")}).catch(fail)});return}
 };
-$("view").onchange=function(e){var i=e.target.id,fm=e.target.form;if(fm&&fm.dataset.f==="rep"){var el0=fm.elements;S.rr={name:el0["name"].value,dept:el0.dept.value,stage:el0.stage.value,grp:el0.grp.value,shift:el0.shift?el0.shift.value:""};if(e.target.name==="stage"||e.target.name==="shift")S.rr.grp="";render();return}if(fm&&fm.dataset.f==="reg"){if(e.target.type==="file")return;var el=fm.elements;S.reg={fac:el.fac.value,dept:el.dept.value,stage:el.stage.value,grp:el.grp.value,shift:el.shift?el.shift.value:"",studentName:el.studentName?el.studentName.value:""};if(e.target.name==="fac")S.reg.dept=depsOf(S.reg.fac).length?"":S.reg.fac;if(e.target.name==="stage"||e.target.name==="shift")S.reg.grp="";render();return}if(i==="fd"||i==="fs"||i==="fg"||i==="fsh"){FL[{fd:"dept",fs:"stage",fg:"grp",fsh:"shift"}[i]]=e.target.value;try{localStorage.setItem("fl",JSON.stringify(FL))}catch(x){}render()}if(i==="attDate"){S.attDate=e.target.value;S.attMarks={};S.attSaved=false;render()}if(i==="attStage"){S.attStage=e.target.value;S.attMarks={};S.attSaved=false;render()}if(i==="attGrp"){S.attGrp=e.target.value;S.attMarks={};S.attSaved=false;render()}if(e.target.name==="subject"&&e.target.tagName==="SELECT"){var oth=document.getElementById("subjectOther");if(oth){oth.style.display=e.target.value==="__other"?"block":"none";if(e.target.value==="__other")oth.focus()}}if(fm&&(fm.dataset.f==="lectures"||fm.dataset.f==="courses"||fm.dataset.f==="exams"||fm.dataset.f==="notes")&&(e.target.name==="dept"||e.target.name==="stage"||e.target.name==="shift")){var ls=fm.elements.stage?fm.elements.stage.value:"";var ld=fm.elements.dept?fm.elements.dept.value:"";var lsh=fm.elements.shift?fm.elements.shift.value:"";var lg=fm.elements.grp;if(lg&&lg.tagName==="SELECT"){var go=groupsOf(ls,ld,lsh);lg.innerHTML='<option value="">كل الكروبات</option>'+opts(go,"");}if(fm.dataset.f==="exams"&&e.target.name==="dept"){var cs=fm.elements.course;if(cs&&cs.tagName==="SELECT"){cs.innerHTML=examCourseOpts(ld,"");}}}};
+$("view").onchange=function(e){var i=e.target.id,fm=e.target.form;if(fm&&fm.dataset.f==="rep"){var el0=fm.elements;S.rr={name:el0["name"].value,dept:el0.dept.value,stage:el0.stage.value,grp:el0.grp.value,shift:el0.shift?el0.shift.value:""};if(e.target.name==="stage"||e.target.name==="shift")S.rr.grp="";render();return}if(fm&&fm.dataset.f==="reg"){if(e.target.type==="file")return;var el=fm.elements;S.reg={fac:el.fac.value,dept:el.dept.value,stage:el.stage.value,grp:el.grp.value,shift:el.shift?el.shift.value:"",studentName:el.studentName?el.studentName.value:""};if(e.target.name==="fac")S.reg.dept=depsOf(S.reg.fac).length?"":S.reg.fac;if(e.target.name==="stage"||e.target.name==="shift")S.reg.grp="";render();return}if(i==="fd"||i==="fs"||i==="fg"||i==="fsh"){FL[{fd:"dept",fs:"stage",fg:"grp",fsh:"shift"}[i]]=e.target.value;try{localStorage.setItem("fl",JSON.stringify(FL))}catch(x){}render()}if(i==="attDate"){S.attDate=e.target.value;S.attMarks={};S.attSaved=false;render()}if(i==="attStage"){S.attStage=e.target.value;S.attMarks={};S.attSaved=false;render()}if(i==="attGrp"){S.attGrp=e.target.value;S.attMarks={};S.attSaved=false;render()}if(e.target.name==="subject"&&e.target.tagName==="SELECT"){var oth=document.getElementById("subjectOther");if(oth){oth.style.display=e.target.value==="__other"?"block":"none";if(e.target.value==="__other")oth.focus()}}if(e.target.name==="stageAll"&&fm&&fm.dataset.f==="exams"){var cbs=fm.querySelectorAll('input[name="stages"]');for(var ci2=0;ci2<cbs.length;ci2++)cbs[ci2].checked=e.target.checked;return}
+if(e.target.name==="stages"&&fm&&fm.dataset.f==="exams"){var allCb=fm.querySelector('input[name="stageAll"]');if(allCb){var allCbs=fm.querySelectorAll('input[name="stages"]');var allChk2=true;for(var ci3=0;ci3<allCbs.length;ci3++){if(!allCbs[ci3].checked){allChk2=false;break}}allCb.checked=allChk2}return}
+if(fm&&(fm.dataset.f==="lectures"||fm.dataset.f==="courses"||fm.dataset.f==="exams"||fm.dataset.f==="notes")&&(e.target.name==="dept"||e.target.name==="stage"||e.target.name==="shift")){var ls=fm.elements.stage?fm.elements.stage.value:"";var ld=fm.elements.dept?fm.elements.dept.value:"";var lsh=fm.elements.shift?fm.elements.shift.value:"";var lg=fm.elements.grp;if(lg&&lg.tagName==="SELECT"){var go=groupsOf(ls,ld,lsh);lg.innerHTML='<option value="">كل الكروبات</option>'+opts(go,"");}if(fm.dataset.f==="exams"&&e.target.name==="dept"){var cs=fm.elements.course;if(cs&&cs.tagName==="SELECT"){cs.innerHTML=examCourseOpts(ld,"");}}}};
 
 $("view").onsubmit=function(e){
   e.preventDefault();var f=e.target,col=f.dataset.f,o={};
@@ -2153,6 +2159,30 @@ $("view").onsubmit=function(e){
   if(col==="notes"){o.ts=Date.now();if(MYUID)o.uid=MYUID}
   if(col==="notes"&&S.view==="rep"){o.stage=REPINFO.stage||ME.stage||"";o.grp=o.target==="stage"?"":(REPINFO.grp||ME.grp||"");delete o.target;o.dept=REPINFO.dept||ME.dept||"";o.shift=REPINFO.shift||ME.shift||"";o.from=repLabel()}
   else if(col==="exams"&&S.view==="rep"){o.stage=REPINFO.stage||"";o.dept=REPINFO.dept||"";o.shift=REPINFO.shift||"";if(MYNAME)o.by=MYNAME;o.uid=MYUID;o.ts=Date.now()}
+  else if(col==="exams"&&S.view!=="rep"){
+    if(MYNAME)o.by=MYNAME;o.uid=MYUID;o.ts=Date.now();
+    delete o.stageAll;
+    var selStages=[];
+    var cbs=f.querySelectorAll('input[name="stages"]:checked');
+    var allChk=f.querySelector('input[name="stageAll"]');
+    if(allChk&&allChk.checked){selStages=STAGES.slice()}
+    else{for(var si=0;si<cbs.length;si++)selStages.push(cbs[si].value)}
+    delete o.stages;
+    if(selStages.length>1){
+      if(!db){toast("خطأ في الاتصال");return}
+      var batch=db.batch(),cnt=0;
+      selStages.forEach(function(st){
+        var doc=db.collection("exams").doc();
+        var rec={};for(var k in o)rec[k]=o[k];
+        rec.stage=st;
+        if(S.edit&&S.edit.col==="exams"){save("exams",S.edit.id,rec)}
+        else{batch.set(doc,rec);cnt++}
+      });
+      if(!S.edit||S.edit.col!=="exams"){batch.commit().then(function(){toast("✅ تم إضافة الامتحان لـ "+cnt+" مراحل");logActivity("add_exams","إضافة امتحان "+o.course+" لـ "+cnt+" مراحل")}).catch(fail)}
+      return;
+    }else if(selStages.length===1){o.stage=selStages[0]}
+    else{delete o.stage}
+  }
   else if((col==="notes"||col==="exams")&&MYNAME)o[col==="notes"?"from":"by"]=MYNAME;
   if(col==="courses")S.addOpen=false;
   if(col==="notes"){
