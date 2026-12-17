@@ -895,8 +895,7 @@ function parseExamFile(file){
     var cols=[];
     for(var i=0;i<hdr.length;i++){if(/مرحل/.test(hdr[i])){
       var stName="";for(var k in stMap){if(hdr[i].indexOf(k)>=0){stName=stMap[k];break}}
-      if(!stName)stName=hdr[i].trim();
-      cols.push({col:i,stage:stName});
+      if(stName)cols.push({col:i,stage:stName});
     }}
     return cols;
   }
@@ -908,7 +907,7 @@ function parseExamFile(file){
         var ws=wb.Sheets[sn];var data=XLSX.utils.sheet_to_json(ws,{header:1,defval:""});
         if(data.length<2)return;
         var hdrIdx=0;
-        for(var hi=0;hi<Math.min(data.length,5);hi++){var hdrTest=data[hi].map(function(x){return String(x||"")});var _mc=0;hdrTest.forEach(function(h){if(/مرحل/.test(h)&&h.length<40)_mc++});if(_mc>=2){hdrIdx=hi;break}}
+        for(var hi=0;hi<Math.min(data.length,5);hi++){var hdrTest=data[hi].map(function(x){return String(x||"").trim().toLowerCase()});var isStd=hdrTest.some(function(h){return nameKeys.some(function(k){return h===k||h.indexOf(k)>=0})});if(isStd){hdrIdx=hi;break}var _mc=0;data[hi].forEach(function(x){var h=String(x||"");if(/مرحل/.test(h)&&h.length<40)_mc++});if(_mc>=2){hdrIdx=hi;break}}
         var hdr=data[hdrIdx].map(function(x){return String(x||"")});
         var stageCols=detectStage(hdr);
         if(stageCols.length>0){
@@ -945,12 +944,13 @@ function parseExamFile(file){
           }
         }else{
           var ni=findCol(hdr,nameKeys),di=findCol(hdr,dateKeys),ti=findCol(hdr,timeKeys),ri=findCol(hdr,roomKeys),ki=findCol(hdr,kindKeys);
+          var stageKeys2=["المرحلة","مرحلة","stage"];var si=findCol(hdr,stageKeys2);
           if(ni<0){for(var c=0;c<hdr.length;c++){if(/[؀-ۿ]/.test(hdr[c])&&hdr[c].length>2){ni=c;break}}}
           if(ni<0)return;
           for(var r2=hdrIdx+1;r2<data.length;r2++){
             var row2=data[r2];if(!row2||!row2.length)continue;
             var nm=String(row2[ni]||"").trim();if(!nm||nm.length<2)continue;
-            rows.push({course:nm,date:di>=0?parseDateVal(row2[di]):"",time:ti>=0?parseTimeVal(row2[ti]):"",room:ri>=0?String(row2[ri]||"").trim():"",kind:ki>=0?String(row2[ki]||"").trim():"",stage:""});
+            rows.push({course:nm,date:di>=0?parseDateVal(row2[di]):"",time:ti>=0?parseTimeVal(row2[ti]):"",room:ri>=0?String(row2[ri]||"").trim():"",kind:ki>=0?String(row2[ki]||"").trim():"",stage:si>=0?String(row2[si]||"").trim():""});
           }
         }
       });
