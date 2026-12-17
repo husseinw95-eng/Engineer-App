@@ -1763,6 +1763,7 @@ function chatCanWrite(){
   return S.chatApproval&&S.chatApproval.status==="approved";
 }
 function chatView(){
+  if(REAL!=="dev"&&REAL!=="prof"&&REAL!=="head")return'<div class="empty">هذا القسم متاح للأساتذة فقط</div>';
   var h='';
   // طلبات موافقة الدردشة للمطور والعميد
   if((REAL==="dev"||REAL==="head")&&S.chatReqs.length){
@@ -1979,7 +1980,7 @@ function homeTiles(){
   info.complaints=compPending?compPending+" شكوى جديدة":(compCount?compCount+" شكوى":"صندوق الشكاوى");
   var tiles=["today","sched","lec","notes","exams"];
   if(REAL==="dev"||REAL==="prof"||REAL==="head")tiles.push("cal","assign","grade");
-  tiles.push("chat");
+  if(REAL==="dev"||REAL==="prof"||REAL==="head")tiles.push("chat");
   tiles.push("complaints");
   if(S.role!=="student"&&S.role!=="rep")tiles.push("students");
   if(REAL==="dev"||REAL==="prof"||REAL==="head")tiles.push("att");
