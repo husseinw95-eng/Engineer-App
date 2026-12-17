@@ -933,7 +933,7 @@ function parseExamFile(file){
             if(dateVal)lastDate=dateVal;
             else dateVal=lastDate;
             var hasData=false;
-            for(var cc=0;cc<row.length;cc++){if(stageCols.every(function(sc){return sc.col!==cc})&&cc!==dayCol&&cc!==dateCol&&String(row[cc]||"").trim().length>2){hasData=true;break}}
+            for(var cc=0;cc<stageCols.length;cc++){var _cv=String(row[stageCols[cc].col]||"").trim();if(_cv.length>2){hasData=true;break}}
             if(!hasData)continue;
             stageCols.forEach(function(sc){
               var cellVal=String(row[sc.col]||"").trim();
