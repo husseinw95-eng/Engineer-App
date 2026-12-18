@@ -137,13 +137,12 @@ html,body{overflow-x:hidden}
 .bnav b{position:absolute;top:-2px;right:4px;background:#ef4444;color:#fff;font-size:10px;min-width:17px;height:17px;line-height:17px;text-align:center;border-radius:99px;padding:0 3px}
 .wrap{padding-bottom:90px}
 /* Welcome card */
-.welcome{background:linear-gradient(135deg,#14235a 0%,#1e3a8a 40%,#2f5bea 100%);color:#fff;border-radius:18px;padding:20px 18px;margin:8px 0 14px;position:relative;overflow:hidden}
-.welcome::after{content:"";position:absolute;top:-30px;inset-inline-start:-30px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.08)}
-.welcome .wt{font-size:22px;font-weight:800;margin-bottom:4px;text-align:center}
-.welcome .ws{font-size:14px;opacity:.88;text-align:center}
-.welcome .wdept{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.18);flex-wrap:wrap}
-.welcome .wdept span{font-size:13px;opacity:.85}
-.welcome .wchg{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:20px;padding:4px 14px;font-size:12px;cursor:pointer;backdrop-filter:blur(4px);font-family:inherit}
+.welcome{background:linear-gradient(135deg,#14235a 0%,#1e3a8a 100%);color:#fff;border-radius:16px;padding:14px 16px;margin:8px 0 10px;position:relative;overflow:hidden}
+.welcome .wt{font-size:16px;font-weight:800;margin-bottom:1px;text-align:start}
+.welcome .ws{font-size:11px;opacity:.65;text-align:start}
+.welcome .wdept{display:inline;font-size:11px;opacity:.55}
+.welcome .wdept span{font-size:11px;opacity:1}
+.welcome .wchg{display:none}
 /* Quick info cards */
 .qcards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
 .qcard{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
@@ -1453,16 +1452,18 @@ function welcomeCard(){
   var now=new Date(),h=now.getHours();
   var greet=h<12?"صباح الخير ☀️":h<17?"مساء الخير 👋":"مساء النور 🌙";
   var hasInfo=ME.stage||ME.dept;
-  var r='<div class="welcome" style="display:flex;align-items:center;gap:14px">';
-  r+=avatarEl("avatar-welcome",56);
+  var r='<div class="welcome" style="display:flex;align-items:center;gap:12px">';
+  r+=avatarEl("avatar-welcome",44);
   r+='<div style="flex:1;min-width:0">';
-  r+='<div class="wt" style="text-align:start">'+greet+'</div>';
-  if(ME.studentName)r+='<div style="font-size:15px;font-weight:700;opacity:.95">'+esc(ME.studentName)+'</div>';
+  r+='<div class="wt">'+greet+'</div>';
+  if(ME.studentName)r+='<div style="font-size:13px;font-weight:600;opacity:.9">'+esc(ME.studentName)+'</div>';
   if(hasInfo){
-    r+='<div class="ws" style="text-align:start">المرحلة '+esc(ME.stage||"")+(ME.grp?' · '+esc(ME.grp):'')+(ME.shift?' · '+esc(ME.shift):'')+'</div>';
-    r+='<div class="wdept" style="justify-content:flex-start"><span>🎓 '+esc(ME.dept||"")+'</span><button class="wchg" data-reg="1">✏️ تغيير</button></div>';
+    r+='<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:3px">';
+    r+='<span class="ws">'+esc(ME.stage||"")+(ME.grp?' · '+esc(ME.grp):'')+(ME.shift?' · '+esc(ME.shift):'')+'</span>';
+    r+='<span class="wdept"><span>· '+esc(ME.dept||"")+'</span></span>';
+    r+='</div>';
   } else {
-    r+='<div class="ws" style="text-align:start">مرحباً بك في جامعتي</div>';
+    r+='<div class="ws">مرحباً بك في جامعتي</div>';
   }
   r+='</div></div>';
   return r;
