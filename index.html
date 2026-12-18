@@ -849,7 +849,7 @@ function examsView(){
   var all=S.exams.filter(match).sort(function(a,b){return(a.date+a.time)>(b.date+b.time)?1:-1});
   var cur=all.filter(function(e){return daysLeft(e)>=0}),old=all.filter(function(e){return daysLeft(e)<0}).reverse();
   h+=histTabs("exams",cur.length,old.length);
-  if(!S.hist.exams&&cur.length)h+='<div style="text-align:center;margin:6px 0;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">'+(can("exams")?'<button onclick="S.impExams=true;render()" style="display:inline-flex;align-items:center;gap:8px;padding:10px 22px;background:linear-gradient(135deg,#059669,#047857);color:#fff;border:none;border-radius:12px;font:inherit;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 4px 12px rgba(5,150,105,.3)">📥 استيراد من Excel</button>':'')+'<button onclick="downloadExamSchedule()" style="display:inline-flex;align-items:center;gap:8px;padding:10px 22px;background:linear-gradient(135deg,#5b45d6,#3b2aa5);color:#fff;border:none;border-radius:12px;font:inherit;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 4px 12px rgba(91,69,214,.3)">📥 تنزيل كصورة</button><button onclick="exportExamsExcel()" style="display:inline-flex;align-items:center;gap:8px;padding:10px 22px;background:linear-gradient(135deg,#0d9488,#0f766e);color:#fff;border:none;border-radius:12px;font:inherit;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 4px 12px rgba(13,148,136,.3)">📊 تصدير Excel</button>'+(can("exams")?'<button onclick="deleteAllExams()" style="display:inline-flex;align-items:center;gap:8px;padding:10px 22px;background:linear-gradient(135deg,#dc2626,#b91c1c);color:#fff;border:none;border-radius:12px;font:inherit;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 4px 12px rgba(220,38,38,.3)">🗑 حذف الكل</button>':'')+'</div>';
+  if(!S.hist.exams&&cur.length)h+='<div style="text-align:center;margin:6px 0;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">'+(can("exams")?'<button onclick="S.impExams=true;render()" style="display:inline-flex;align-items:center;gap:8px;padding:10px 22px;background:linear-gradient(135deg,#059669,#047857);color:#fff;border:none;border-radius:12px;font:inherit;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 4px 12px rgba(5,150,105,.3)">📥 استيراد من Excel</button>':'')+(can("exams")?'<button onclick="deleteAllExams()" style="display:inline-flex;align-items:center;gap:8px;padding:10px 22px;background:linear-gradient(135deg,#dc2626,#b91c1c);color:#fff;border:none;border-radius:12px;font:inherit;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 4px 12px rgba(220,38,38,.3)">🗑 حذف الكل</button>':'')+'</div>';
   if(!S.hist.exams&&can("exams")&&!cur.length)h+='<div style="text-align:center;margin:6px 0"><button onclick="S.impExams=true;render()" style="display:inline-flex;align-items:center;gap:8px;padding:10px 22px;background:linear-gradient(135deg,#059669,#047857);color:#fff;border:none;border-radius:12px;font:inherit;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 4px 12px rgba(5,150,105,.3)">📥 استيراد جدول امتحانات من Excel</button></div>';
   var l=S.hist.exams?old:cur;
   if(!l.length)return h+'<div class="empty">'+(S.hist.exams?"لا يوجد سجل امتحانات سابقة.":"لا توجد امتحانات قادمة.")+'</div>';
@@ -2120,12 +2120,12 @@ function go(t){
   if(t==="home"){
     _navDir="back";
     if(_navStack.length>0){_navStack=[];history.back();return}
-    S.tab="home";S.edit=null;try{localStorage.setItem("curTab","home")}catch(e){}render();window.scrollTo(0,0);return;
+    S.tab="home";S.edit=null;S.login=false;try{localStorage.setItem("curTab","home")}catch(e){}render();window.scrollTo(0,0);return;
   }
   _navDir="forward";
   var from=S.tab;
   if(from!==t){_navStack.push(from)}
-  S.tab=t;S.edit=null;S.addOpen=false;S.openGrp=null;S.importing=false;
+  S.tab=t;S.edit=null;S.addOpen=false;S.openGrp=null;S.importing=false;S.login=false;
   try{localStorage.setItem("curTab",t)}catch(e){}
   try{history.pushState({t:t,stack:_navStack.slice()},"");}catch(e){}
   render();window.scrollTo(0,0);
@@ -2134,9 +2134,9 @@ function go(t){
 addEventListener("popstate",function(e){
   _navDir="back";
   if(e.state&&e.state.stack&&e.state.stack.length>0){
-    _navStack=e.state.stack;var prev=_navStack.pop();S.tab=prev;S.edit=null;try{localStorage.setItem("curTab",prev)}catch(ex){}render();window.scrollTo(0,0);
+    _navStack=e.state.stack;var prev=_navStack.pop();S.tab=prev;S.edit=null;S.login=false;try{localStorage.setItem("curTab",prev)}catch(ex){}render();window.scrollTo(0,0);
   }else{
-    _navStack=[];S.tab="home";S.edit=null;try{localStorage.setItem("curTab","home")}catch(ex){}render();window.scrollTo(0,0);
+    _navStack=[];S.tab="home";S.edit=null;S.login=false;try{localStorage.setItem("curTab","home")}catch(ex){}render();window.scrollTo(0,0);
   }
 });
 $("bell").onclick=function(){S._notifFilter="all";go("allnotif");setTimeout(function(){if(S.tab==="allnotif"){markAllNotifsSeen();render()}},2000)};
@@ -2409,7 +2409,7 @@ navEl.onclick=function(e){var b=e.target.closest("[data-nav]");if(b){
     _navDir=toIdx<fromIdx?"forward":"back";
   }
   if(t===S.tab)return;
-  S.tab=t;S.edit=null;S.addOpen=false;S.openGrp=null;S.importing=false;
+  S.tab=t;S.edit=null;S.addOpen=false;S.openGrp=null;S.importing=false;S.login=false;
   try{localStorage.setItem("curTab",t)}catch(ex){}
   render();window.scrollTo(0,0);
 }};
