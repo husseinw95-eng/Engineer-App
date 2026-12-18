@@ -1320,8 +1320,9 @@ function notifCard(){
   return'<div class="card row" style="align-items:center"><div><div class="t">🔔 الإشعارات</div><div class="m">فعّلها لتصلك التبليغات والامتحانات الجديدة</div></div><button class="go" data-notif="1" style="width:auto;padding:8px 16px;margin:0">تفعيل</button></div>';
 }
 function searchBar(){
-  return'<div style="margin:8px 0"><input id="globalSearch" type="search" placeholder="🔍 بحث في التبليغات والمحاضرات والامتحانات..." oninput="S.searchQ=this.value;render()" value="'+esc(S.searchQ)+'" style="width:100%;padding:10px 14px;border:2px solid var(--bd);border-radius:12px;background:var(--bg);font:inherit;font-size:14px;box-sizing:border-box"></div>'+(S.searchQ?searchResults():"");
+  return'<div style="margin:8px 0"><input id="globalSearch" type="search" placeholder="🔍 بحث في التبليغات والمحاضرات والامتحانات..." oninput="S.searchQ=this.value;updateSearchResults()" value="'+esc(S.searchQ)+'" style="width:100%;padding:10px 14px;border:2px solid var(--bd);border-radius:12px;background:var(--bg);font:inherit;font-size:14px;box-sizing:border-box"></div><div id="searchResultsBox">'+(S.searchQ?searchResults():"")+'</div>';
 }
+function updateSearchResults(){var box=document.getElementById("searchResultsBox");if(box)box.innerHTML=S.searchQ?searchResults():""}
 function searchResults(){
   var q=S.searchQ.toLowerCase();
   var results=[];
