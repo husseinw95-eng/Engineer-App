@@ -46,10 +46,10 @@ button.go{background:var(--pr);color:#fff;border:0;font-weight:700;cursor:pointe
 .bell{display:grid;place-items:center;padding:0}
 .bell svg,.ti svg,.sic svg,.back svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
 .bell svg{width:22px;height:22px;stroke-width:1.8}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
 .tile{position:relative;border:0;border-radius:22px;padding:16px 15px 15px;color:#fff;text-align:start;font:inherit;cursor:pointer;min-height:150px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;box-shadow:0 8px 18px rgba(20,35,90,.25);overflow:hidden;-webkit-tap-highlight-color:transparent;transition:transform .12s}
 .tile:active{transform:scale(.96)}
-.tile::after{content:"";position:absolute;inset-inline-end:-34px;bottom:-34px;width:112px;height:112px;border-radius:50%;background:rgba(255,255,255,.11)}
+.tile::after{content:"";position:absolute;inset-inline-end:-28px;bottom:-28px;width:90px;height:90px;border-radius:50%;background:rgba(255,255,255,.11)}
 .ti{width:52px;height:52px;border-radius:16px;background:rgba(255,255,255,.2);display:grid;place-items:center}
 .ti svg{width:30px;height:30px;stroke-width:1.8}
 .tl{display:block;font-size:18px;font-weight:800;line-height:1.3}
@@ -156,9 +156,11 @@ html,body{overflow-x:hidden}
 @keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 .grid,.qcards,.card,.lec,.sh,.welcome{animation:fadeUp .25s ease}
 /* Improved tile */
-.tile{min-height:130px;border-radius:20px;padding:14px 14px 13px}
-.tile .ti{width:46px;height:46px;border-radius:14px}
-.tile .ti svg{width:26px;height:26px}
+.tile{min-height:100px;border-radius:18px;padding:12px 12px 11px}
+.tile .ti{width:38px;height:38px;border-radius:12px}
+.tile .ti svg{width:22px;height:22px}
+.tl{font-size:15px!important}
+.ts{font-size:11px!important}
 /* Skeleton Loading */
 .skeleton-card{padding:20px;margin:8px 0;background:var(--card);border:1px solid var(--bd);border-radius:14px}
 .skeleton-line{height:14px;margin:8px 0;border-radius:6px;background:linear-gradient(90deg,var(--bd) 25%,var(--card) 50%,var(--bd) 75%);background-size:200% 100%;animation:shimmer 1.5s infinite}
