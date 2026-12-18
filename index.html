@@ -1401,7 +1401,10 @@ function shareApp(){
   else{try{navigator.clipboard.writeText(txt);toast("تم نسخ رابط التطبيق ✅")}catch(e){prompt("انسخ الرابط:",url)}}
 }
 function nearBanner(){
-  return S.exams.filter(match).filter(function(e){var d=daysLeft(e);return d>=0&&d<=3}).map(function(e){var d=daysLeft(e);return'<div class="alert">تنبيه · امتحان '+esc(e.course)+(d===0?" اليوم":d===1?" غدًا":" بعد "+d+" أيام")+" — "+fmtTime12(e.time)+'</div>'}).join("");
+  var upcoming=S.exams.filter(match).filter(function(e){return daysLeft(e)>=0&&daysLeft(e)<=3}).sort(function(a,b){return(a.date+a.time)>(b.date+b.time)?1:-1});
+  if(!upcoming.length)return"";
+  var e=upcoming[0],d=daysLeft(e);
+  return'<div class="alert">تنبيه · امتحان '+esc(e.course)+(d===0?" اليوم":d===1?" غدًا":" بعد "+d+" أيام")+" — "+fmtTime12(e.time)+'</div>';
 }
 function welcomeCard(){
   var now=new Date(),h=now.getHours();
