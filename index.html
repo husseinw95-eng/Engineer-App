@@ -1383,6 +1383,14 @@ function settingsView(){
   var cu=firebase.auth().currentUser;
   var h='<div style="padding:8px 0">';
   h+='<div style="background:var(--cd);border-radius:14px;overflow:hidden;border:1px solid var(--br)">';
+  // تسجيل دخول / خروج — أول عنصر
+  if(cu){
+    h+='<button onclick="if(confirm(\'هل أنت متأكد من تسجيل الخروج؟\'))firebase.auth().signOut()" style="display:flex;align-items:center;gap:12px;padding:14px 16px;border:none;background:none;width:100%;text-align:right;cursor:pointer;border-bottom:1px solid var(--br);font-size:15px;font-weight:600;color:#dc2626">';
+    h+='<span style="font-size:20px">🚪</span><span>تسجيل خروج</span></button>';
+  } else {
+    h+='<button onclick="toggleLogin()" style="display:flex;align-items:center;gap:12px;padding:14px 16px;border:none;background:none;width:100%;text-align:right;cursor:pointer;border-bottom:1px solid var(--br);font-size:15px;font-weight:600;color:var(--pr)">';
+    h+='<span style="font-size:20px">👤</span><span>تسجيل الدخول</span></button>';
+  }
   // الوضع الليلي
   h+='<div style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--br)">';
   h+='<div style="display:flex;align-items:center;gap:12px"><span style="font-size:20px">🌙</span><span style="font-size:15px;font-weight:600">الوضع الليلي</span></div>';
@@ -1392,16 +1400,8 @@ function settingsView(){
   h+='<button onclick="shareApp()" style="display:flex;align-items:center;gap:12px;padding:14px 16px;border:none;background:none;width:100%;text-align:right;cursor:pointer;border-bottom:1px solid var(--br);font-size:15px;font-weight:600;color:var(--tx)">';
   h+='<span style="font-size:20px">📤</span><span>مشاركة التطبيق</span></button>';
   // حول التطبيق
-  h+='<button data-go="about" style="display:flex;align-items:center;gap:12px;padding:14px 16px;border:none;background:none;width:100%;text-align:right;cursor:pointer;border-bottom:1px solid var(--br);font-size:15px;font-weight:600;color:var(--tx)">';
+  h+='<button data-go="about" style="display:flex;align-items:center;gap:12px;padding:14px 16px;border:none;background:none;width:100%;text-align:right;cursor:pointer;font-size:15px;font-weight:600;color:var(--tx)">';
   h+='<span style="font-size:20px">ℹ️</span><span>حول التطبيق</span></button>';
-  // تسجيل دخول / خروج
-  if(cu){
-    h+='<button onclick="if(confirm(\'هل أنت متأكد من تسجيل الخروج؟\'))firebase.auth().signOut()" style="display:flex;align-items:center;gap:12px;padding:14px 16px;border:none;background:none;width:100%;text-align:right;cursor:pointer;font-size:15px;font-weight:600;color:#dc2626">';
-    h+='<span style="font-size:20px">🚪</span><span>تسجيل خروج</span></button>';
-  } else {
-    h+='<button onclick="toggleLogin()" style="display:flex;align-items:center;gap:12px;padding:14px 16px;border:none;background:none;width:100%;text-align:right;cursor:pointer;font-size:15px;font-weight:600;color:var(--pr)">';
-    h+='<span style="font-size:20px">👤</span><span>تسجيل الدخول</span></button>';
-  }
   h+='</div>';
   h+='<div style="text-align:center;padding:20px 0 8px;color:var(--mu);font-size:12px">جامعتي v1.5</div>';
   h+='</div>';
@@ -2030,8 +2030,6 @@ function homeTiles(){
   if(REAL==="dev"||REAL==="head"||REAL==="prof")tiles.push("stats");
   if(REAL==="dev"||REAL==="head")tiles.push("dash");
   if(REAL==="dev"||REAL==="head")tiles.push("log");
-  tiles.push("settings");
-  info.settings="إعدادات التطبيق";
   return'<div class="grid">'+tiles.map(function(k){
     var badge=(k==="notes"&&S.role==="student"&&u?'<b class="tb">'+u+'</b>':"")+(k==="complaints"&&compPending?'<b class="tb">'+compPending+'</b>':"");
     return'<button class="tile" data-go="'+k+'" style="background:'+SEC[k].c+'"><span class="ti">'+IC[k]+'</span><span><span class="tl">'+SEC[k].t+'</span><span class="ts">'+info[k]+'</span></span>'+badge+'</button>';
