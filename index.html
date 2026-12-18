@@ -813,9 +813,19 @@ S.hist={};
 function histTabs(k,nc,nh){return'<div class="chips"><button class="chip'+(S.hist[k]?"":" on")+'" data-hist="'+k+':0">الحالية<small>'+nc+'</small></button><button class="chip'+(S.hist[k]?" on":"")+'" style="--c:#7c3aed" data-hist="'+k+':1">السجل<small>'+nh+'</small></button></div>'}
 S.impExams=false;S.impExamRows=[];
 function examKindColor(k){var kl=(k||"").trim();if(kl==="فاينل"||kl==="نهائي")return{bg:"#fef2f2",border:"#dc2626",pill:"#dc2626",icon:"🔴"};if(kl==="مد"||kl==="شهري"||kl==="midterm")return{bg:"#fff7ed",border:"#f59e0b",pill:"#f59e0b",icon:"🟠"};return{bg:"#eff6ff",border:"#2f5bea",pill:"#2f5bea",icon:"🔵"}}
+function parseExamTime(t){
+  if(!t)return"00:00";
+  var s=String(t).trim();
+  var m=s.match(/(\d{1,2})[:\.](\d{2})/);
+  if(!m)return"00:00";
+  var h=parseInt(m[1]),mi=m[2];
+  if(/مساء|PM/i.test(s)&&h<12)h+=12;
+  if(/صباح|AM/i.test(s)&&h===12)h=0;
+  return(h<10?"0":"")+h+":"+mi;
+}
 function examCountdownCard(e){
   var d=daysLeft(e);if(d<0)return"";
-  var diff=new Date(e.date+"T"+(e.time||"00:00"))-new Date();if(diff<=0)return"";
+  var diff=new Date(e.date.replace(/\//g,"-")+"T"+parseExamTime(e.time))-new Date();if(diff<=0)return"";
   var days=Math.floor(diff/864e5),hrs=Math.floor((diff%864e5)/36e5),mins=Math.floor((diff%36e5)/6e4);
   var urgent=d<=1,warn=d<=3&&d>1;
   var bg=urgent?"linear-gradient(135deg,#dc2626,#b91c1c)":warn?"linear-gradient(135deg,#f59e0b,#d97706)":"linear-gradient(135deg,#2f5bea,#1e40af)";
@@ -1351,7 +1361,7 @@ function examCountdown(){
   var up=S.exams.filter(match).filter(function(e){return daysLeft(e)>=0}).sort(function(a,b){return(a.date+a.time)>(b.date+b.time)?1:-1});
   if(!up.length)return"";
   var e=up[0],d=daysLeft(e);
-  var now=new Date(),exam=new Date(e.date+"T"+(e.time||"08:00"));
+  var now=new Date(),exam=new Date(e.date.replace(/\//g,"-")+"T"+parseExamTime(e.time));
   var diff=exam-now;if(diff<0)diff=0;
   var hrs=Math.floor(diff/3600000)%24,mins=Math.floor(diff/60000)%60;
   var dStr=d+"";
