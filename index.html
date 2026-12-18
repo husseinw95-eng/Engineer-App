@@ -822,7 +822,8 @@ function schedView(){
 S.hist={};
 function histTabs(k,nc,nh){return'<div class="chips"><button class="chip'+(S.hist[k]?"":" on")+'" data-hist="'+k+':0">الحالية<small>'+nc+'</small></button><button class="chip'+(S.hist[k]?" on":"")+'" style="--c:#7c3aed" data-hist="'+k+':1">السجل<small>'+nh+'</small></button></div>'}
 S.impExams=false;S.impExamRows=[];
-function examKindColor(k){var kl=(k||"").trim();if(kl==="فاينل"||kl==="نهائي")return{bg:"#fef2f2",border:"#dc2626",pill:"#dc2626",icon:"🔴"};if(kl==="مد"||kl==="شهري"||kl==="midterm")return{bg:"#fff7ed",border:"#f59e0b",pill:"#f59e0b",icon:"🟠"};return{bg:"#eff6ff",border:"#2f5bea",pill:"#2f5bea",icon:"🔵"}}
+function isDark(){return document.documentElement.getAttribute("data-theme")==="dark"||(!document.documentElement.getAttribute("data-theme")&&window.matchMedia&&window.matchMedia("(prefers-color-scheme:dark)").matches)}
+function examKindColor(k){var dk=isDark();var kl=(k||"").trim();if(kl==="فاينل"||kl==="نهائي")return{bg:dk?"#3a1616":"#fef2f2",border:"#dc2626",pill:"#dc2626",icon:"🔴",text:dk?"#fca5a5":"#991b1b"};if(kl==="مد"||kl==="شهري"||kl==="midterm")return{bg:dk?"#3a2a10":"#fff7ed",border:"#f59e0b",pill:"#f59e0b",icon:"🟠",text:dk?"#fcd34d":"#92400e"};return{bg:dk?"#1a2744":"#eff6ff",border:"#2f5bea",pill:"#2f5bea",icon:"🔵",text:dk?"#93bbff":"#1e3a8a"}}
 function parseExamTime(t){
   if(!t)return"00:00";
   var s=String(t).trim();
@@ -857,16 +858,18 @@ function examsView(){
     var d=daysLeft(e),tag=d<0?"انتهى":d===0?"اليوم ⚡":d===1?"غدًا ⏰":"بعد "+d+" أيام";
     var kc=examKindColor(e.kind);
     var isUrgent=d>=0&&d<=1,isWarn=d>1&&d<=3;
+    var dk=isDark();
     var borderColor=isUrgent?"#dc2626":isWarn?"#f59e0b":kc.border;
-    var cardBg=isUrgent?"#fef2f2":isWarn?"#fffbeb":kc.bg;
+    var cardBg=isUrgent?(dk?"#3a1616":"#fef2f2"):isWarn?(dk?"#3a2a10":"#fffbeb"):kc.bg;
     var pillBg=isUrgent?"#dc2626":isWarn?"#f59e0b":kc.pill;
+    if(isUrgent){kc.text=dk?"#fca5a5":"#991b1b"}else if(isWarn){kc.text=dk?"#fcd34d":"#92400e"}
     var anim=isUrgent?' style="animation:pulse 2s infinite"':"";
-    h+='<div class="card"'+anim+' style="border-right:4px solid '+borderColor+';background:'+cardBg+';position:relative;overflow:hidden">';
-    h+='<div class="row" style="align-items:flex-start"><div style="flex:1"><div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><span style="font-size:18px">'+kc.icon+'</span><span class="t" style="margin:0">'+esc(e.course)+'</span></div>';
+    h+='<div class="card"'+anim+' style="border-right:4px solid '+borderColor+';background:'+cardBg+';color:'+kc.text+';position:relative;overflow:hidden">';
+    h+='<div class="row" style="align-items:flex-start"><div style="flex:1"><div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><span style="font-size:18px">'+kc.icon+'</span><span class="t" style="margin:0;color:'+kc.text+'">'+esc(e.course)+'</span></div>';
     h+='<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px">';
     if(e.kind)h+='<span style="display:inline-flex;align-items:center;gap:3px;padding:2px 10px;border-radius:20px;font-size:12px;font-weight:700;background:'+pillBg+';color:#fff">'+esc(e.kind)+'</span>';
     h+=tg(e)+'</div>';
-    h+='<div class="m" style="display:flex;flex-wrap:wrap;gap:4px;align-items:center">';
+    h+='<div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;color:'+kc.text+';opacity:.85;font-size:14px">';
     h+='<span>📅 '+fmtDate(e.date)+'</span><span>🕐 '+fmtTime12(e.time)+'</span>';
     if(e.room)h+='<span>🏫 قاعة '+esc(e.room)+'</span>';
     if(e.by)h+='<span>👤 '+esc(e.by)+'</span>';
