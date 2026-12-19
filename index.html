@@ -331,7 +331,7 @@ var SEED={courses:[],exams:[],notes:[]};
 try{SEED=JSON.parse($("data").textContent)}catch(e){}
 var APP_VERSION=1,REAL="student",MYNAME="",MYUID="",REPINFO={},UNSUBS=[],PT=null,db=null,auth=null;
 S.reqs=[];S.reps=[];S.allAdmins=[];S.myReq=null;S.pend=null;S.rr=null;S.students=[];S.adminPanel=false;S.addAdmOpen=false;S.addRepOpen=false;S.signupMode=false;S.searchQ="";S.stdQ="";S.actLog=[];S.lectures=[];S.statsTab="overview";S.attendance=[];S.attDate=new Date().toISOString().slice(0,10);S.attMarks={};S.attSaved=false;S.attStage="";S.attGrp="";S.calendar=[];S.assignments=[];S.grades=[];S.chatMsgs=[];S.chatText="";S.chatApproval=null;S.chatReqs=[];S.chatNameInput="";S.complaints=[];S.compTab="form";S.compFilter="all";S._notifFilter="all";
-try{var _st=localStorage.getItem("curTab");var _validTabs=["home","sched","today","exams","lec","cal","assign","grade","chat","students","att","stats","log","dash","complaints","allnotif","about","profile","notes","settings"];if(_st&&_validTabs.indexOf(_st)>=0)S.tab=_st;else{S.tab="home";localStorage.setItem("curTab","home")}}catch(e){}
+try{var _st=localStorage.getItem("curTab");var _validTabs=["home","sched","today","exams","lec","cal","assign","grade","chat","students","att","stats","log","dash","complaints","allnotif","about","profile","notes","settings","goals"];if(_st&&_validTabs.indexOf(_st)>=0)S.tab=_st;else{S.tab="home";localStorage.setItem("curTab","home")}}catch(e){}
 function toast(m){var t=document.getElementById("toast");if(!t){t=document.createElement("div");t.id="toast";t.className="toast";document.body.appendChild(t)}t.textContent=m;t.style.display="block";clearTimeout(t._t);t._t=setTimeout(function(){t.style.display="none"},3500)}
 function twoTap(k,fn){if(S.pend===k){S.pend=null;clearTimeout(PT);fn();render();return}S.pend=k;render();clearTimeout(PT);PT=setTimeout(function(){S.pend=null;render()},4000)}
 function delBtn(c,id){return S.pend===c+id?'<button class="x cf" data-d="'+c+'" data-id="'+id+'">تأكيد الحذف؟</button>':'<button class="x" data-d="'+c+'" data-id="'+id+'" aria-label="حذف">🗑</button>'}
@@ -1291,6 +1291,7 @@ IC.about=svg('<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>');
 IC.dash=svg('<path d="M3 3h7v7H3zM14 3h7v4H14zM14 10h7v11H14zM3 13h7v8H3z"/>');
 IC.complaints=svg('<path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M22 6l-10 7L2 6"/>');
 IC.profile=svg('<circle cx="12" cy="8.4" r="3.8"/><path d="M4.6 20.2c.8-4 4-6 7.4-6s6.6 2 7.4 6"/>');
+IC.goals=svg('<circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="5.5" fill="none"/><circle cx="12" cy="12" r="1.8"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/>');
 
 IC.share=svg('<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>');
 IC.settings=svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>');
@@ -1313,7 +1314,8 @@ var SEC={
  complaints:{t:"صندوق الشكاوى",c:"linear-gradient(135deg,#dc2626,#b91c1c)"},
  allnotif:{t:"جميع الإشعارات",c:"linear-gradient(135deg,#f59e0b,#d97706)"},
  profile:{t:"حسابي",c:"linear-gradient(135deg,#2563eb,#1d4ed8)"},
- settings:{t:"الإعدادات",c:"linear-gradient(135deg,#64748b,#475569)"}
+ settings:{t:"الإعدادات",c:"linear-gradient(135deg,#64748b,#475569)"},
+ goals:{t:"سعياتي",c:"linear-gradient(135deg,#7c3aed,#6d28d9)"}
 };
 function hdr(){
   var u=unread();
@@ -2041,10 +2043,14 @@ function homeTiles(){
   var compCount=S.complaints.length;
   var compPending=(REAL==="dev"||REAL==="head")?S.complaints.filter(function(c){return c.status==="pending"}).length:0;
   info.complaints=compPending?compPending+" شكوى جديدة":(compCount?compCount+" شكوى":"صندوق الشكاوى");
+  var goalsData={};try{goalsData=JSON.parse(localStorage.getItem("goals_data")||"{}")}catch(x){}
+  var gCourses=S.courses.filter(match);var gNames={};gCourses.forEach(function(c){gNames[c.name]=1});var gNameList=Object.keys(gNames);var gTotal=gNameList.length*4;var gDone=0;var gFields=["hw","quiz","mid","final"];gNameList.forEach(function(n){gFields.forEach(function(f){if(goalsData[n+"__"+f])gDone++})});
+  info.goals=gDone?gDone+"/"+gTotal+" مكتمل":"تتبع سعياتك";
   var tiles=["today","sched","lec","notes","exams"];
   if(REAL==="dev"||REAL==="prof"||REAL==="head")tiles.push("cal","assign","grade");
   if(REAL==="dev"||REAL==="prof"||REAL==="head")tiles.push("chat");
   tiles.push("complaints");
+  if(S.role==="student")tiles.push("goals");
   if(S.role!=="student"&&S.role!=="rep")tiles.push("students");
   if(REAL==="dev"||REAL==="prof"||REAL==="head")tiles.push("att");
   if(REAL==="dev"||REAL==="head"||REAL==="prof")tiles.push("stats");
@@ -2086,6 +2092,50 @@ function profileView(){
   return h;
 }
 function skeletonCards(n){var h='';for(var i=0;i<n;i++)h+='<div class="skeleton-card"><div class="skeleton-line w60" style="height:18px"></div><div class="skeleton-line w80"></div><div class="skeleton-line w40"></div></div>';return h}
+function goalsView(){
+  var goalsData={};try{goalsData=JSON.parse(localStorage.getItem("goals_data")||"{}")}catch(x){}
+  var cs=S.courses.filter(match);
+  var names={};cs.forEach(function(c){if(!names[c.name])names[c.name]=1});
+  var courseList=Object.keys(names).sort();
+  if(!courseList.length)return'<div class="empty">لا توجد مواد مسجلة لقسمك ومرحلتك الحالية.</div>';
+  var fields=[{k:"hw",t:"واجب",col:"#3b82f6"},{k:"quiz",t:"كوز",col:"#3b82f6"},{k:"mid",t:"مد",col:"#f59e0b"},{k:"final",t:"فاينل",col:"#ef4444"}];
+  var total=courseList.length*4,done=0;
+  var catDone={hw:0,quiz:0,mid:0,final:0};
+  courseList.forEach(function(n){fields.forEach(function(f){var key=n+"__"+f.k;if(goalsData[key]){done++;catDone[f.k]++}})});
+  var pct=total?Math.round(done/total*100):0;
+  var h='<div style="background:var(--card);border-radius:16px;padding:16px;margin-bottom:14px;border:1px solid var(--bd)">';
+  h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><span style="font-weight:700;font-size:15px">التقدم الكلي</span><span style="font-size:13px;color:var(--mu)">'+done+'/'+total+'</span></div>';
+  h+='<div style="background:var(--bd);border-radius:10px;height:10px;overflow:hidden"><div style="background:linear-gradient(90deg,#7c3aed,#a78bfa);height:100%;border-radius:10px;width:'+pct+'%;transition:width .3s"></div></div>';
+  h+='<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">';
+  fields.forEach(function(f){
+    var cp=courseList.length?Math.round(catDone[f.k]/courseList.length*100):0;
+    h+='<div style="flex:1;min-width:60px;text-align:center;background:var(--bg);border-radius:10px;padding:6px 4px;border:1px solid var(--bd)"><div style="font-size:11px;color:var(--mu)">'+f.t+'</div><div style="font-size:14px;font-weight:700;color:'+f.col+'">'+catDone[f.k]+'/'+courseList.length+'</div></div>';
+  });
+  h+='</div></div>';
+  var colors=["#7c3aed","#2563eb","#059669","#d97706","#dc2626","#0891b2","#c026d3","#b45309","#6366f1","#0f766e"];
+  courseList.forEach(function(name,idx){
+    var clr=colors[idx%colors.length];
+    var cDone=0;fields.forEach(function(f){if(goalsData[name+"__"+f.k])cDone++});
+    var full=cDone===4;
+    h+='<div style="background:var(--card);border-radius:14px;padding:14px;margin-bottom:10px;border:1px solid var(--bd)'+(full?";border-color:#059669":"")+'"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><div style="width:36px;height:36px;border-radius:10px;background:'+clr+';display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#fff" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div><div style="flex:1"><div style="font-weight:700;font-size:14px">'+esc(name)+'</div><div style="font-size:11px;color:var(--mu)">'+cDone+'/4 مكتمل</div></div>'+(full?'<span style="color:#059669;font-size:18px">✅</span>':'')+'</div>';
+    h+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">';
+    fields.forEach(function(f){
+      var key=name+"__"+f.k;
+      var checked=!!goalsData[key];
+      h+='<button data-goal="'+esc(key)+'" style="display:flex;align-items:center;gap:8px;padding:10px;border-radius:10px;background:'+(checked?"rgba(5,150,105,0.1)":"var(--bg)")+';border:1.5px solid '+(checked?"#059669":f.col)+';cursor:pointer;text-align:right">';
+      if(checked){
+        h+='<div style="width:22px;height:22px;border-radius:50%;background:#059669;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#fff" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg></div>';
+        h+='<span style="font-size:13px;font-weight:600;color:#059669;text-decoration:line-through">'+f.t+'</span>';
+      }else{
+        h+='<div style="width:22px;height:22px;border-radius:50%;border:2px solid '+f.col+';flex-shrink:0"></div>';
+        h+='<span style="font-size:13px;font-weight:600">'+f.t+'</span>';
+      }
+      h+='</button>';
+    });
+    h+='</div></div>';
+  });
+  return h;
+}
 function render(){
   if(!S.ready){$("view").innerHTML='<div class="empty">جارٍ التحميل…</div>';return}
   hdr();
@@ -2096,9 +2146,9 @@ function render(){
   if(S.view==="rep")edAlert='<div class="alert" style="background:var(--pr2);color:var(--pr)">ممثل كروب: يمكنك نشر تبليغات لكروبك وإضافة امتحانات وتحميل جدول الامتحانات.</div>';
   if(S._restricted)edAlert='<div class="alert" style="background:#fef2f2;color:#dc2626">🔒 حسابك مقيّد حالياً — يمكنك المشاهدة فقط بدون تعديل.</div>';
   if(S.tab==="home")h+=previewBar()+edAlert+(S.role==="student"?welcomeCard()+installCard()+notifCard():"")+examCountdown()+searchBar()+homeTiles()+adminPanel();
-  else{var inner;try{inner=S.tab==="sched"?schedView():S.tab==="today"?todayView():S.tab==="exams"?examsView():S.tab==="lec"?lecturesView():S.tab==="cal"?calendarView():S.tab==="assign"?assignmentsView():S.tab==="grade"?gradesView():S.tab==="chat"?chatView():S.tab==="students"?studentsView():S.tab==="att"?attendanceView():S.tab==="stats"?statsView():S.tab==="log"?actLogView():S.tab==="dash"?dashboardView():S.tab==="complaints"?complaintsView():S.tab==="allnotif"?allNotifsView():S.tab==="about"?aboutView():S.tab==="profile"?profileView():S.tab==="settings"?settingsView():notesView()}catch(viewErr){console.error("View error ["+S.tab+"]:",viewErr);inner='<div class="empty" style="padding:40px 20px;text-align:center"><div style="font-size:40px;margin-bottom:12px">⚠️</div><div style="font-size:15px;color:#666;margin-bottom:16px">حدث خطأ في عرض هذا القسم</div><button class="go" data-go="home" style="width:auto;padding:10px 28px;font-size:14px">الرجوع للرئيسية</button></div>'}
-  var skipBanner=(S.tab==="complaints"||S.tab==="dash"||S.tab==="about"||S.tab==="profile"||S.tab==="allnotif"||S.tab==="settings");
-  h+=secHead(S.tab)+(skipBanner?"":edAlert)+(S.role==="student"||S.tab==="students"||S.tab==="att"||S.tab==="stats"||S.tab==="log"||S.tab==="dash"||S.tab==="complaints"||S.tab==="allnotif"||S.tab==="about"||S.tab==="profile"||S.tab==="settings"?"":filterBar())+'<div class="page-enter">'+inner+'</div>';}
+  else{var inner;try{inner=S.tab==="sched"?schedView():S.tab==="today"?todayView():S.tab==="exams"?examsView():S.tab==="lec"?lecturesView():S.tab==="cal"?calendarView():S.tab==="assign"?assignmentsView():S.tab==="grade"?gradesView():S.tab==="chat"?chatView():S.tab==="students"?studentsView():S.tab==="att"?attendanceView():S.tab==="stats"?statsView():S.tab==="log"?actLogView():S.tab==="dash"?dashboardView():S.tab==="complaints"?complaintsView():S.tab==="goals"?goalsView():S.tab==="allnotif"?allNotifsView():S.tab==="about"?aboutView():S.tab==="profile"?profileView():S.tab==="settings"?settingsView():notesView()}catch(viewErr){console.error("View error ["+S.tab+"]:",viewErr);inner='<div class="empty" style="padding:40px 20px;text-align:center"><div style="font-size:40px;margin-bottom:12px">⚠️</div><div style="font-size:15px;color:#666;margin-bottom:16px">حدث خطأ في عرض هذا القسم</div><button class="go" data-go="home" style="width:auto;padding:10px 28px;font-size:14px">الرجوع للرئيسية</button></div>'}
+  var skipBanner=(S.tab==="complaints"||S.tab==="goals"||S.tab==="dash"||S.tab==="about"||S.tab==="profile"||S.tab==="allnotif"||S.tab==="settings");
+  h+=secHead(S.tab)+(skipBanner?"":edAlert)+(S.role==="student"||S.tab==="students"||S.tab==="att"||S.tab==="stats"||S.tab==="log"||S.tab==="dash"||S.tab==="complaints"||S.tab==="goals"||S.tab==="allnotif"||S.tab==="about"||S.tab==="profile"||S.tab==="settings"?"":filterBar())+'<div class="page-enter">'+inner+'</div>';}
   var _slideClass="";
   if(_navDir==="forward")_slideClass="nav-slide-forward";
   else if(_navDir==="back")_slideClass="nav-slide-back";
@@ -2201,6 +2251,7 @@ $("view").onclick=function(e){var gt=e.target.closest&&e.target.closest("[data-g
   else if(d.sendreply){var cid=d.sendreply;var rt=document.getElementById("compReplyText");if(!rt||!rt.value.trim()){toast("اكتب الرد");return}if(db)db.collection("complaints").doc(cid).update({reply:rt.value.trim(),repliedBy:MYNAME||"إدارة",repliedAt:Date.now(),status:"reviewed"}).then(function(){S._compReply=null;toast("✅ تم إرسال الرد");logActivity("reply_complaint","رد على شكوى")}).catch(fail)}
   else if(d.compmark){var cmid=d.compmark,newSt=d.newst||e.target.dataset.newst;if(db)db.collection("complaints").doc(cmid).update({status:newSt}).then(function(){var lbl={resolved:"resolve_complaint",rejected:"reject_complaint",reviewed:"review_complaint"};toast("✅ تم تحديث الحالة");logActivity(lbl[newSt]||"update_complaint","تحديث حالة شكوى")}).catch(fail)}
   else if(d.delcomp){if(REAL!=="dev")return;twoTap("comp"+d.delcomp,function(){if(db)db.collection("complaints").doc(d.delcomp).delete().then(function(){toast("🗑 تم حذف الشكوى");logActivity("delete_complaint","حذف شكوى")}).catch(fail)})}
+  else if(d.goal){var gd={};try{gd=JSON.parse(localStorage.getItem("goals_data")||"{}")}catch(x){}gd[d.goal]=!gd[d.goal];try{localStorage.setItem("goals_data",JSON.stringify(gd))}catch(x){}render();return}
   else if(d.hideinst){try{localStorage.setItem("hideInstall","1")}catch(x){}render()}
   else if(d.notif){try{Notification.requestPermission().then(function(){saveFcmToken();render()})}catch(x){}}
   else if(d.signup){S.signupMode=!S.signupMode;render()}
