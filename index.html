@@ -1421,7 +1421,7 @@ function settingsView(){
   h+='<button data-go="about" style="display:flex;align-items:center;gap:12px;padding:14px 16px;border:none;background:none;width:100%;text-align:right;cursor:pointer;font-size:15px;font-weight:600;color:var(--tx)">';
   h+='<span style="font-size:20px">ℹ️</span><span>حول التطبيق</span></button>';
   h+='</div>';
-  h+='<div style="text-align:center;padding:20px 0 8px;color:var(--mu);font-size:12px">جامعتي v1.5</div>';
+  h+='<div style="text-align:center;padding:20px 0 8px;color:var(--mu);font-size:12px">جامعتي v1.6</div>';
   h+='</div>';
   return h;
 }
@@ -2044,7 +2044,7 @@ function homeTiles(){
   var compPending=(REAL==="dev"||REAL==="head")?S.complaints.filter(function(c){return c.status==="pending"}).length:0;
   info.complaints=compPending?compPending+" شكوى جديدة":(compCount?compCount+" شكوى":"صندوق الشكاوى");
   var goalsData={};try{goalsData=JSON.parse(localStorage.getItem("goals_data")||"{}")}catch(x){}
-  var gCourses=S.courses.filter(match);var gNames={};gCourses.forEach(function(c){gNames[c.name]=1});var gNameList=Object.keys(gNames);var gTotal=gNameList.length*4;var gDone=0;var gFields=["hw","quiz","mid","final"];gNameList.forEach(function(n){gFields.forEach(function(f){if(goalsData[n+"__"+f])gDone++})});
+  var gCourses=S.courses.filter(match);var gNames={};gCourses.forEach(function(c){gNames[c.name]=1});var gNameList=Object.keys(gNames);var gTotal=gNameList.length*6;var gDone=0;var gFields=["hw","quiz","seminar","report","mid","final"];gNameList.forEach(function(n){gFields.forEach(function(f){if(goalsData[n+"__"+f])gDone++})});
   info.goals=gDone?gDone+"/"+gTotal+" مكتمل":"تتبع سعياتك";
   var tiles=["today","sched","lec","notes","exams"];
   if(REAL==="dev"||REAL==="prof"||REAL==="head")tiles.push("cal","assign","grade");
@@ -2098,41 +2098,44 @@ function goalsView(){
   var names={};cs.forEach(function(c){if(!names[c.name])names[c.name]=1});
   var courseList=Object.keys(names).sort();
   if(!courseList.length)return'<div class="empty">لا توجد مواد مسجلة لقسمك ومرحلتك الحالية.</div>';
-  var fields=[{k:"hw",t:"واجب",col:"#3b82f6"},{k:"quiz",t:"كوز",col:"#3b82f6"},{k:"mid",t:"مد",col:"#f59e0b"},{k:"final",t:"فاينل",col:"#ef4444"}];
-  var total=courseList.length*4,done=0;
-  var catDone={hw:0,quiz:0,mid:0,final:0};
+  var fields=[{k:"hw",t:"واجب",col:"#3b82f6"},{k:"quiz",t:"كوز",col:"#3b82f6"},{k:"seminar",t:"سمنر",col:"#0891b2"},{k:"report",t:"تقرير",col:"#c026d3"},{k:"mid",t:"مد",col:"#f59e0b"},{k:"final",t:"فاينل",col:"#ef4444"}];
+  var total=courseList.length*6,done=0;
+  var catDone={hw:0,quiz:0,seminar:0,report:0,mid:0,final:0};
   courseList.forEach(function(n){fields.forEach(function(f){var key=n+"__"+f.k;if(goalsData[key]){done++;catDone[f.k]++}})});
   var pct=total?Math.round(done/total*100):0;
   var h='<div style="background:var(--card);border-radius:16px;padding:16px;margin-bottom:14px;border:1px solid var(--bd)">';
   h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><span style="font-weight:700;font-size:15px">التقدم الكلي</span><span style="font-size:13px;color:var(--mu)">'+done+'/'+total+'</span></div>';
-  h+='<div style="background:var(--bd);border-radius:10px;height:10px;overflow:hidden"><div style="background:linear-gradient(90deg,#7c3aed,#a78bfa);height:100%;border-radius:10px;width:'+pct+'%;transition:width .3s"></div></div>';
-  h+='<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">';
+  h+='<div style="background:var(--bd);border-radius:10px;height:8px;overflow:hidden"><div style="background:linear-gradient(90deg,#7c3aed,#a78bfa);height:100%;border-radius:10px;width:'+pct+'%;transition:width .3s"></div></div>';
+  h+='<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px">';
   fields.forEach(function(f){
-    var cp=courseList.length?Math.round(catDone[f.k]/courseList.length*100):0;
-    h+='<div style="flex:1;min-width:60px;text-align:center;background:var(--bg);border-radius:10px;padding:6px 4px;border:1px solid var(--bd)"><div style="font-size:11px;color:var(--mu)">'+f.t+'</div><div style="font-size:14px;font-weight:700;color:'+f.col+'">'+catDone[f.k]+'/'+courseList.length+'</div></div>';
+    h+='<div style="text-align:center;background:var(--bg);border-radius:10px;padding:5px 4px;border:1px solid var(--bd)"><div style="font-size:10px;color:var(--mu)">'+f.t+'</div><div style="font-size:13px;font-weight:700;color:'+f.col+'">'+catDone[f.k]+'/'+courseList.length+'</div></div>';
   });
   h+='</div></div>';
   var colors=["#7c3aed","#2563eb","#059669","#d97706","#dc2626","#0891b2","#c026d3","#b45309","#6366f1","#0f766e"];
   courseList.forEach(function(name,idx){
     var clr=colors[idx%colors.length];
     var cDone=0;fields.forEach(function(f){if(goalsData[name+"__"+f.k])cDone++});
-    var full=cDone===4;
-    h+='<div style="background:var(--card);border-radius:14px;padding:14px;margin-bottom:10px;border:1px solid var(--bd)'+(full?";border-color:#059669":"")+'"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><div style="width:36px;height:36px;border-radius:10px;background:'+clr+';display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#fff" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div><div style="flex:1"><div style="font-weight:700;font-size:14px">'+esc(name)+'</div><div style="font-size:11px;color:var(--mu)">'+cDone+'/4 مكتمل</div></div>'+(full?'<span style="color:#059669;font-size:18px">✅</span>':'')+'</div>';
-    h+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">';
+    var full=cDone===6;
+    var scoreKey=name+"__score";
+    var scoreVal=goalsData[scoreKey]||"";
+    h+='<div style="background:var(--card);border-radius:14px;padding:14px;margin-bottom:10px;border:1px solid var(--bd)'+(full?";border-color:#059669":"")+'"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><div style="width:36px;height:36px;border-radius:10px;background:'+clr+';display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#fff" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div><div style="flex:1"><div style="font-weight:700;font-size:14px">'+esc(name)+'</div><div style="font-size:11px;color:var(--mu)">'+cDone+'/6 مكتمل</div></div>'+(full?'<span style="color:#059669;font-size:18px">✅</span>':'')+'</div>';
+    h+='<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px">';
     fields.forEach(function(f){
       var key=name+"__"+f.k;
       var checked=!!goalsData[key];
-      h+='<button data-goal="'+esc(key)+'" style="display:flex;align-items:center;gap:8px;padding:10px;border-radius:10px;background:'+(checked?"rgba(5,150,105,0.1)":"var(--bg)")+';border:1.5px solid '+(checked?"#059669":f.col)+';cursor:pointer;text-align:right">';
+      h+='<button data-goal="'+esc(key)+'" style="display:flex;align-items:center;gap:6px;padding:9px 8px;border-radius:10px;background:'+(checked?"rgba(5,150,105,0.1)":"var(--bg)")+';border:1.5px solid '+(checked?"#059669":f.col)+';cursor:pointer;text-align:right">';
       if(checked){
-        h+='<div style="width:22px;height:22px;border-radius:50%;background:#059669;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#fff" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg></div>';
-        h+='<span style="font-size:13px;font-weight:600;color:#059669;text-decoration:line-through">'+f.t+'</span>';
+        h+='<div style="width:20px;height:20px;border-radius:50%;background:#059669;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="#fff" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg></div>';
+        h+='<span style="font-size:12px;font-weight:600;color:#059669;text-decoration:line-through">'+f.t+'</span>';
       }else{
-        h+='<div style="width:22px;height:22px;border-radius:50%;border:2px solid '+f.col+';flex-shrink:0"></div>';
-        h+='<span style="font-size:13px;font-weight:600">'+f.t+'</span>';
+        h+='<div style="width:20px;height:20px;border-radius:50%;border:2px solid '+f.col+';flex-shrink:0"></div>';
+        h+='<span style="font-size:12px;font-weight:600">'+f.t+'</span>';
       }
       h+='</button>';
     });
-    h+='</div></div>';
+    h+='</div>';
+    h+='<div style="display:flex;align-items:center;gap:8px;margin-top:10px;padding:9px 12px;border-radius:10px;border:1.5px solid #8b5cf6;background:rgba(124,58,237,0.05)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#7c3aed" stroke-width="2" style="flex-shrink:0"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 10h5M8 14h8M8 18h3"/></svg><span style="font-size:12px;font-weight:600;color:var(--mu);white-space:nowrap">السعي:</span><input type="number" min="0" max="50" data-goalscore="'+esc(name)+'" value="'+esc(scoreVal)+'" placeholder="—" style="width:48px;height:28px;border-radius:8px;border:1px solid var(--bd);text-align:center;font-size:14px;font-weight:700;background:var(--bg);color:var(--tx)"><span style="font-size:12px;color:var(--mu)">/ 50</span></div>';
+    h+='</div>';
   });
   return h;
 }
@@ -2169,6 +2172,8 @@ function render(){
   var impF=$("impFile");if(impF)impF.onchange=function(){if(impF.files[0])parseImportFile(impF.files[0])};
   var examF=$("examFile");if(examF)examF.onchange=function(){if(examF.files[0])parseExamFile(examF.files[0])};
   var btnImpEx=$("btnImportExams");if(btnImpEx)btnImpEx.onclick=function(){doImportExams()};
+
+  document.querySelectorAll("[data-goalscore]").forEach(function(inp){inp.onchange=function(){var gd={};try{gd=JSON.parse(localStorage.getItem("goals_data")||"{}")}catch(x){}var sv=parseInt(this.value);if(isNaN(sv)||sv<0)sv=0;if(sv>50){sv=50;this.value=50}gd[this.dataset.goalscore+"__score"]=sv;try{localStorage.setItem("goals_data",JSON.stringify(gd))}catch(x){}}});
 
   renderNav();
 }
@@ -2252,7 +2257,7 @@ $("view").onclick=function(e){var gt=e.target.closest&&e.target.closest("[data-g
   else if(d.compmark){var cmid=d.compmark,newSt=d.newst||e.target.dataset.newst;if(db)db.collection("complaints").doc(cmid).update({status:newSt}).then(function(){var lbl={resolved:"resolve_complaint",rejected:"reject_complaint",reviewed:"review_complaint"};toast("✅ تم تحديث الحالة");logActivity(lbl[newSt]||"update_complaint","تحديث حالة شكوى")}).catch(fail)}
   else if(d.delcomp){if(REAL!=="dev")return;twoTap("comp"+d.delcomp,function(){if(db)db.collection("complaints").doc(d.delcomp).delete().then(function(){toast("🗑 تم حذف الشكوى");logActivity("delete_complaint","حذف شكوى")}).catch(fail)})}
   else if(d.goal){var gd={};try{gd=JSON.parse(localStorage.getItem("goals_data")||"{}")}catch(x){}gd[d.goal]=!gd[d.goal];try{localStorage.setItem("goals_data",JSON.stringify(gd))}catch(x){}render();return}
-  else if(d.hideinst){try{localStorage.setItem("hideInstall","1")}catch(x){}render()}
+    else if(d.hideinst){try{localStorage.setItem("hideInstall","1")}catch(x){}render()}
   else if(d.notif){try{Notification.requestPermission().then(function(){saveFcmToken();render()})}catch(x){}}
   else if(d.signup){S.signupMode=!S.signupMode;render()}
   else if(d.forgot){forgot()}
