@@ -671,7 +671,7 @@ function deptGroups(sel){
   var ex=depts().filter(function(d){return known.indexOf(d)<0});
   return h+(ex.length?'<optgroup label="أخرى">'+opts(ex,sel)+'</optgroup>':"");
 }
-function groupsOf(st,dp,sh){var a=[];S.courses.forEach(function(x){if(x.grp&&(!st||x.stage===st)&&(!dp||x.dept===dp)&&(!sh||!x.shift||x.shift===sh)&&a.indexOf(x.grp)<0)a.push(x.grp)});return a.sort()}
+function groupsOf(st,dp,sh){var a=[];S.courses.forEach(function(x){if(x.grp&&(!st||x.stage===st)&&(!dp||!x.dept||x.dept===dp)&&(!sh||!x.shift||x.shift===sh)&&a.indexOf(x.grp)<0)a.push(x.grp)});return a.sort()}
 function regView(){
   var v=S.reg||ME,fac=v.fac||facOf(v.dept)||"",dp=depsOf(fac);
   var photoPreview=S._photoPreview||ME.photoURL;if(!photoPreview)try{photoPreview=localStorage.getItem("photoLocal")}catch(e){}
@@ -820,6 +820,8 @@ function schedView(){
   if(REAL==="dev"||REAL==="head"||REAL==="prof"){
     if(S.impSched)h+=importSchedForm();
     else h+='<button class="go" data-impsched="1" style="margin:2px 0 10px;background:linear-gradient(135deg,#059669,#047857)">📥 استيراد جدول من Excel</button>';
+    var matchedCs=S.courses.filter(match);
+    if(matchedCs.length)h+='<button class="go" data-delallcourses="1" style="margin:2px 0 10px;background:linear-gradient(135deg,#dc2626,#b91c1c)">🗑 حذف الجدول كامل ('+matchedCs.length+' محاضرة)</button>';
   }
   if(REAL==="dev"||REAL==="head"){
     var allCs=S.courses.filter(match);
@@ -2373,6 +2375,7 @@ $("view").onclick=function(e){var gt=e.target.closest&&e.target.closest("[data-g
   else if(d.forgot){forgot()}
   else if(d.impsched){S.impSched=true;S.impSchedRows=[];render();setTimeout(function(){var fi=$("schedFile");if(fi)fi.onchange=function(){parseSchedFile(fi.files[0])}},100)}
   else if(d.impschedclose){S.impSched=false;S.impSchedRows=[];render()}
+  else if(d.delallcourses){var targets=S.courses.filter(match);if(!targets.length){toast("لا توجد محاضرات");return}if(!confirm("حذف "+targets.length+" محاضرة من الجدول؟"))return;toast("⏳ جاري الحذف...");var b=db.batch(),n=0;targets.forEach(function(c){b.delete(db.collection("courses").doc(c.id));n++;if(n%400===0){b.commit();b=db.batch()}});b.commit().then(function(){toast("✅ تم حذف "+targets.length+" محاضرة");logActivity("delete_courses","حذف "+targets.length+" محاضرة من الجدول")}).catch(fail)}
   else if(d.bulkshift){var sv=d.bulkshift;var targets=S.courses.filter(match);if(!targets.length){toast("لا توجد محاضرات للتحديث");return}if(!confirm("تخصيص "+targets.length+" محاضرة كـ "+sv+"؟"))return;var b=db.batch();targets.forEach(function(c){b.update(db.collection("courses").doc(c.id),{shift:sv})});b.commit().then(function(){toast("✅ تم تحديث "+targets.length+" محاضرة إلى "+sv);logActivity("bulk_shift","تخصيص "+targets.length+" محاضرة "+sv)}).catch(fail)}
   else if(d.addc!==undefined){S.addOpen=d.addc==="1";render()}
   else if(d.reg){S.regOpen=true;S.reg={fac:ME.fac||facOf(ME.dept),dept:ME.dept||"",stage:ME.stage||"",grp:ME.grp||"",shift:ME.shift||"",studentName:ME.studentName||""};render()}
