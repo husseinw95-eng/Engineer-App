@@ -567,6 +567,7 @@ function forgot(){
 function toggleLogin(){if(!auth)return;S.login=!S.login;render();}
 if($("lg"))$("lg").onclick=toggleLogin;
 function daysLeft(e){var t=new Date();t.setHours(0,0,0,0);var x=new Date(e.date+"T00:00");return Math.round((x-t)/864e5)}
+function examActive(e){var d=daysLeft(e);if(d>0)return true;if(d<0)return false;return new Date().getHours()<12}
 function fmtTime12(t){if(!t)return"";var p=t.split(":"),h=parseInt(p[0]),m=p[1]||"00";var ap=h>=12?"مساءً":"صباحاً";if(h===0)h=12;else if(h>12)h-=12;return h+":"+m+" "+ap}
 function normKey(n){return n.replace(/\s+/g,"").replace(/ال/g,"")}
 function uniqNames(arr){var map={};arr.forEach(function(n){var k=normKey(n);if(!map[k]||n.length>map[k].length)map[k]=n});var r=[];Object.keys(map).forEach(function(k){r.push(map[k])});return r.sort()}
@@ -855,8 +856,9 @@ function parseExamTime(t){
   return(h<10?"0":"")+h+":"+mi;
 }
 function examCountdownCard(e){
-  var d=daysLeft(e);if(d<0)return"";
+  if(!examActive(e))return"";
   var diff=new Date(e.date.replace(/\//g,"-")+"T"+parseExamTime(e.time))-new Date();if(diff<=0)return"";
+  var d=daysLeft(e);
   var days=Math.floor(diff/864e5),hrs=Math.floor((diff%864e5)/36e5),mins=Math.floor((diff%36e5)/6e4);
   var urgent=d<=1,warn=d<=3&&d>1;
   var bg=urgent?"linear-gradient(135deg,#dc2626,#b91c1c)":warn?"linear-gradient(135deg,#f59e0b,#d97706)":"linear-gradient(135deg,#2f5bea,#1e40af)";
@@ -868,7 +870,7 @@ function examsView(){
   if(S.impExams){h+=importExamsForm();return h}
   h+=can("exams")?formHtml("exams"):"";
   var all=S.exams.filter(match).sort(function(a,b){return(a.date+a.time)>(b.date+b.time)?1:-1});
-  var cur=all.filter(function(e){return daysLeft(e)>=0}),old=all.filter(function(e){return daysLeft(e)<0}).reverse();
+  var cur=all.filter(function(e){return examActive(e)}),old=all.filter(function(e){return !examActive(e)}).reverse();
   h+=histTabs("exams",cur.length,old.length);
   if(!S.hist.exams&&cur.length)h+='<div style="text-align:center;margin:6px 0;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">'+(can("exams")?'<button onclick="S.impExams=true;render()" style="display:inline-flex;align-items:center;gap:8px;padding:10px 22px;background:linear-gradient(135deg,#059669,#047857);color:#fff;border:none;border-radius:12px;font:inherit;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 4px 12px rgba(5,150,105,.3)">📥 استيراد من Excel</button>':'')+(can("exams")?'<button onclick="deleteAllExams()" style="display:inline-flex;align-items:center;gap:8px;padding:10px 22px;background:linear-gradient(135deg,#dc2626,#b91c1c);color:#fff;border:none;border-radius:12px;font:inherit;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 4px 12px rgba(220,38,38,.3)">🗑 حذف الكل</button>':'')+'</div>';
   if(!S.hist.exams&&can("exams")&&!cur.length)h+='<div style="text-align:center;margin:6px 0"><button onclick="S.impExams=true;render()" style="display:inline-flex;align-items:center;gap:8px;padding:10px 22px;background:linear-gradient(135deg,#059669,#047857);color:#fff;border:none;border-radius:12px;font:inherit;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 4px 12px rgba(5,150,105,.3)">📥 استيراد جدول امتحانات من Excel</button></div>';
@@ -1023,7 +1025,7 @@ function doImportExams(){
   batch.commit().then(function(){toast("✅ تم استيراد "+count+" امتحان");S.impExams=false;S.impExamRows=[];logActivity("import_exams","استيراد "+count+" امتحان من Excel")}).catch(fail);
 }
 function downloadExamSchedule(){
-  var exams=S.exams.filter(match).filter(function(e){return daysLeft(e)>=0}).sort(function(a,b){return(a.date+a.time)>(b.date+b.time)?1:-1});
+  var exams=S.exams.filter(match).filter(function(e){return examActive(e)}).sort(function(a,b){return(a.date+a.time)>(b.date+b.time)?1:-1});
   if(!exams.length){toast("لا توجد امتحانات قادمة");return}
   toast("⏳ جاري إنشاء الصورة...");
   var cv=document.createElement("canvas"),cx=cv.getContext("2d");
@@ -1550,7 +1552,7 @@ function shareApp(){
   else{try{navigator.clipboard.writeText(txt);toast("تم نسخ رابط التطبيق ✅")}catch(e){prompt("انسخ الرابط:",url)}}
 }
 function nearBanner(){
-  var upcoming=S.exams.filter(match).filter(function(e){return daysLeft(e)>=0&&daysLeft(e)<=3}).sort(function(a,b){return(a.date+a.time)>(b.date+b.time)?1:-1});
+  var upcoming=S.exams.filter(match).filter(function(e){return examActive(e)&&daysLeft(e)<=3}).sort(function(a,b){return(a.date+a.time)>(b.date+b.time)?1:-1});
   if(!upcoming.length)return"";
   var e=upcoming[0],d=daysLeft(e);
   return'<div class="alert">تنبيه · امتحان '+esc(e.course)+(d===0?" اليوم":d===1?" غدًا":" بعد "+d+" أيام")+" — "+fmtTime12(e.time)+'</div>';
@@ -1583,7 +1585,7 @@ function quickCards(){
   var todayL=cs.filter(function(c){return +c.day===day}).sort(function(a,b){return a.start>b.start?1:-1});
   var nextL=todayL.filter(function(c){return c.start>hm})[0];
   var liveL=todayL.filter(function(c){return c.start<=hm&&hm<c.end})[0];
-  var up=S.exams.filter(match).filter(function(e){return daysLeft(e)>=0}).sort(function(a,b){return(a.date+a.time)>(b.date+b.time)?1:-1});
+  var up=S.exams.filter(match).filter(function(e){return examActive(e)}).sort(function(a,b){return(a.date+a.time)>(b.date+b.time)?1:-1});
   var h='<div class="qcards">';
   // next/live lecture
   h+='<div class="qcard"><div class="qi" style="background:linear-gradient(135deg,#0e8aa8,#0a5f78)">'+IC.today+'</div>';
@@ -2038,7 +2040,7 @@ function statsView(){
   h+='<div class="stat-grid">';
   h+='<div class="stat-box"><div class="sn">'+admns.filter(function(a){return a.role==="prof"}).length+'</div><div class="sl">أستاذ</div></div>';
   h+='<div class="stat-box"><div class="sn">'+admns.filter(function(a){return a.role==="rep"}).length+'</div><div class="sl">ممثل</div></div>';
-  var upExams=exms.filter(function(e){return daysLeft(e)>=0}).length;
+  var upExams=exms.filter(function(e){return examActive(e)}).length;
   h+='<div class="stat-box"><div class="sn" style="color:var(--wa)">'+upExams+'</div><div class="sl">امتحان قادم</div></div>';
   h+='</div>';
   // توزيع الطلاب حسب المرحلة
@@ -2123,7 +2125,7 @@ function actLogView(){
 function homeTiles(){
   var cs=S.courses.filter(match),day=new Date().getDay();
   var td=cs.filter(function(c){return +c.day===day}).length;
-  var up=S.exams.filter(match).filter(function(e){return daysLeft(e)>=0}).sort(function(a,b){return(a.date+a.time)>(b.date+b.time)?1:-1});
+  var up=S.exams.filter(match).filter(function(e){return examActive(e)}).sort(function(a,b){return(a.date+a.time)>(b.date+b.time)?1:-1});
   var ex="لا توجد امتحانات";
   if(up.length){var d=daysLeft(up[0]);ex="التالي: "+(d===0?"اليوم":d===1?"غدًا":"بعد "+d+" أيام")}
   var u=unread(),nt=S.notes.filter(match).filter(function(n){return !n.deleted}).length;
@@ -2662,7 +2664,7 @@ function deleteAllExams(){
 }
 function exportExamsExcel(){
   if(!window.XLSX)return toast("مكتبة Excel غير متوفرة");
-  var exs=S.exams.filter(match).filter(function(e){return daysLeft(e)>=0}).sort(function(a,b){return(a.date+a.time)>(b.date+b.time)?1:-1});
+  var exs=S.exams.filter(match).filter(function(e){return examActive(e)}).sort(function(a,b){return(a.date+a.time)>(b.date+b.time)?1:-1});
   if(!exs.length)return toast("لا توجد امتحانات للتصدير");
   var rows=[["المادة","التاريخ","الوقت","القاعة","الملاحظات","القسم","المرحلة","الأيام المتبقية"]];
   exs.forEach(function(e){
@@ -2837,7 +2839,7 @@ function complaintsView(){
 function dashboardView(){
   var cs=S.courses.filter(match),exs=S.exams.filter(match),nts=S.notes.filter(function(n){return !n.deleted&&match(n)}),lecs=S.lectures.filter(match);
   var stds=S.students,admns=S.allAdmins||[],reps=S.reps||[];
-  var upExams=exs.filter(function(e){return daysLeft(e)>=0});
+  var upExams=exs.filter(function(e){return examActive(e)});
   var totalUsers=stds.length+admns.length;
   var h='<div style="text-align:center;margin:10px 0 16px"><span style="font-size:36px">📊</span><h2 style="margin:4px 0">لوحة التحكم</h2><p class="m">نظرة عامة شاملة على التطبيق</p></div>';
 
