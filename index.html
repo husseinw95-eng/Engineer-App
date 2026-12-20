@@ -1397,8 +1397,8 @@ function getSemesterMode(){
   var now=new Date();
   var myExams=S.exams.filter(match);
   var upExams=myExams.filter(function(e){
-    var exam=new Date(e.date.replace(/\//g,"-")+"T"+parseExamTime(e.time));
-    return exam>now;
+    var noon=new Date(e.date.replace(/\//g,"-")+"T12:00:00");
+    return noon>now;
   });
   var allPast=myExams.length>0&&upExams.length===0;
   var hasLectures=S.courses.filter(match).length>0;
@@ -1449,18 +1449,18 @@ function vacationCard(){
 function examCountdown(){
   var now=new Date();
   var up=S.exams.filter(match).filter(function(e){
-    var exam=new Date(e.date.replace(/\//g,"-")+"T"+parseExamTime(e.time));
-    return exam>now;
+    var noon=new Date(e.date.replace(/\//g,"-")+"T12:00:00");
+    return noon>now;
   }).sort(function(a,b){return(a.date+a.time)>(b.date+b.time)?1:-1});
   var mode=getSemesterMode();
   if(mode==="vacation")return vacationCard();
   if(!up.length)return"";
-  var e=up[0],d=daysLeft(e);
+  var e=up[0];
   var exam=new Date(e.date.replace(/\//g,"-")+"T"+parseExamTime(e.time));
   var diff=exam-now;
-  var hrs=Math.floor(diff/3600000)%24,mins=Math.floor(diff/60000)%60;
+  var d=Math.floor(diff/864e5),hrs=Math.floor(diff/3600000)%24,mins=Math.floor(diff/60000)%60;
   var dStr=d+"";
-  var urgClr=d<=1?"#dc2626":d<=3?"#f59e0b":"#2f5bea";
+  var urgClr=d<1?"#dc2626":d<=3?"#f59e0b":"#2f5bea";
   var h='<div class="card" style="background:linear-gradient(135deg,'+urgClr+','+urgClr+'cc);color:#fff;text-align:center;padding:12px">'
     +'<div style="font-size:11px;opacity:.9">⏰ الامتحان القادم</div>'
     +'<div style="font-size:15px;font-weight:800;margin:4px 0">'+esc(e.course)+'</div>'
