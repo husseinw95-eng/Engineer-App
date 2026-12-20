@@ -2364,7 +2364,8 @@ $("view").onclick=function(e){var gt=e.target.closest&&e.target.closest("[data-g
   else if(d.sendreply){var cid=d.sendreply;var rt=document.getElementById("compReplyText");if(!rt||!rt.value.trim()){toast("اكتب الرد");return}if(db)db.collection("complaints").doc(cid).update({reply:rt.value.trim(),repliedBy:MYNAME||"إدارة",repliedAt:Date.now(),status:"reviewed"}).then(function(){S._compReply=null;toast("✅ تم إرسال الرد");logActivity("reply_complaint","رد على شكوى")}).catch(fail)}
   else if(d.compmark){var cmid=d.compmark,newSt=d.newst||e.target.dataset.newst;if(db)db.collection("complaints").doc(cmid).update({status:newSt}).then(function(){var lbl={resolved:"resolve_complaint",rejected:"reject_complaint",reviewed:"review_complaint"};toast("✅ تم تحديث الحالة");logActivity(lbl[newSt]||"update_complaint","تحديث حالة شكوى")}).catch(fail)}
   else if(d.delcomp){if(REAL!=="dev")return;twoTap("comp"+d.delcomp,function(){if(db)db.collection("complaints").doc(d.delcomp).delete().then(function(){toast("🗑 تم حذف الشكوى");logActivity("delete_complaint","حذف شكوى")}).catch(fail)})}
-  else if(d.goal){var gd={};try{gd=JSON.parse(localStorage.getItem("goals_data")||"{}")}catch(x){}gd[d.goal]=!gd[d.goal];try{localStorage.setItem("goals_data",JSON.stringify(gd))}catch(x){}render();return}
+  var goalBtn=e.target.closest&&e.target.closest("[data-goal]");
+  if(goalBtn){var gk=goalBtn.dataset.goal;var gd={};try{gd=JSON.parse(localStorage.getItem("goals_data")||"{}")}catch(x){}gd[gk]=!gd[gk];try{localStorage.setItem("goals_data",JSON.stringify(gd))}catch(x){}render();return}
     else if(d.savesem){
     var rd=document.getElementById("semResultsDate"),nd=document.getElementById("semNewDate");
     if(!db){toast("❌ لا يوجد اتصال");return}
