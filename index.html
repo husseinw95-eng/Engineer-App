@@ -191,6 +191,21 @@ html,body{overflow-x:hidden}
 .countdown .cd-n{background:var(--pr);color:#fff;border-radius:6px;padding:2px 6px;font-size:14px;min-width:26px;text-align:center}
 .countdown.urgent{background:var(--wb);color:var(--wa)}
 .countdown.urgent .cd-n{background:var(--wa);color:#fff}
+/* Semester mode */
+.sem-card{border-radius:16px;padding:16px;margin:8px 0;text-align:center;color:#fff}
+.sem-card .sem-t{font-size:17px;font-weight:800;margin-bottom:2px}
+.sem-card .sem-s{font-size:11px;opacity:.8}
+.sem-stats{display:flex;gap:6px;margin:10px 0}
+.sem-stats>div{flex:1;background:rgba(255,255,255,.15);border-radius:10px;padding:7px 4px}
+.sem-stats .sn{font-size:18px;font-weight:700}
+.sem-stats .sl{font-size:9px;opacity:.8}
+.sem-timer{border-radius:14px;padding:12px;margin:6px 0;color:#fff;display:flex;align-items:center;gap:12px}
+.sem-timer .sti{font-size:24px;flex-shrink:0}
+.sem-timer .stx{flex:1;text-align:right}
+.sem-timer .stx .st-t{font-size:13px;font-weight:700}
+.sem-timer .stx .st-s{font-size:10px;opacity:.85;margin-top:1px}
+.sem-timer .st-days{font-size:20px;font-weight:900;background:rgba(255,255,255,.2);border-radius:8px;padding:5px 14px;text-align:center;flex-shrink:0}
+.sem-timer .st-dl{font-size:9px;opacity:.7;text-align:center}
 /* Stats */
 .stat-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:10px 0}
 .stat-box{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;text-align:center}
@@ -334,7 +349,7 @@ function markAllNotifsSeen(){
 var SEED={courses:[],exams:[],notes:[]};
 try{SEED=JSON.parse($("data").textContent)}catch(e){}
 var APP_VERSION=1,REAL="student",MYNAME="",MYUID="",REPINFO={},UNSUBS=[],PT=null,db=null,auth=null;
-S.reqs=[];S.reps=[];S.allAdmins=[];S.myReq=null;S.pend=null;S.rr=null;S.students=[];S.adminPanel=false;S.addAdmOpen=false;S.addRepOpen=false;S.signupMode=false;S.searchQ="";S.stdQ="";S.actLog=[];S.lectures=[];S.statsTab="overview";S.attendance=[];S.attDate=new Date().toISOString().slice(0,10);S.attMarks={};S.attSaved=false;S.attStage="";S.attGrp="";S.calendar=[];S.assignments=[];S.grades=[];S.chatMsgs=[];S.chatText="";S.chatApproval=null;S.chatReqs=[];S.chatNameInput="";S.complaints=[];S.compTab="form";S.compFilter="all";S._notifFilter="all";
+S.reqs=[];S.reps=[];S.allAdmins=[];S.myReq=null;S.pend=null;S.rr=null;S.students=[];S.adminPanel=false;S.addAdmOpen=false;S.addRepOpen=false;S.signupMode=false;S.searchQ="";S.stdQ="";S.actLog=[];S.lectures=[];S.statsTab="overview";S.attendance=[];S.attDate=new Date().toISOString().slice(0,10);S.attMarks={};S.attSaved=false;S.attStage="";S.attGrp="";S.calendar=[];S.assignments=[];S.grades=[];S.chatMsgs=[];S.chatText="";S.chatApproval=null;S.chatReqs=[];S.chatNameInput="";S.complaints=[];S.compTab="form";S.compFilter="all";S._notifFilter="all";S.semesterSettings=null;
 try{var _st=localStorage.getItem("curTab");var _validTabs=["home","sched","today","exams","lec","cal","assign","grade","chat","students","att","stats","log","dash","complaints","allnotif","about","profile","notes","settings","goals"];if(_st&&_validTabs.indexOf(_st)>=0)S.tab=_st;else{S.tab="home";localStorage.setItem("curTab","home")}}catch(e){}
 function toast(m){var t=document.getElementById("toast");if(!t){t=document.createElement("div");t.id="toast";t.className="toast";document.body.appendChild(t)}t.textContent=m;t.style.display="block";clearTimeout(t._t);t._t=setTimeout(function(){t.style.display="none"},3500)}
 function twoTap(k,fn){if(S.pend===k){S.pend=null;clearTimeout(PT);fn();render();return}S.pend=k;render();clearTimeout(PT);PT=setTimeout(function(){S.pend=null;render()},4000)}
@@ -492,12 +507,13 @@ if(!window.firebase||!CF||CF.apiKey==="YOUR_API_KEY"){
   db.collection("assignments").orderBy("ts","desc").limit(200).onSnapshot(function(q){S.assignments=q.docs.map(function(z){var o=z.data();o.id=z.id;return o});render()},function(){S.assignments=[]});
   db.collection("grades").orderBy("ts","desc").limit(200).onSnapshot(function(q){S.grades=q.docs.map(function(z){var o=z.data();o.id=z.id;return o});render()},function(){S.grades=[]});
   db.collection("chatMsgs").orderBy("ts","desc").limit(100).onSnapshot(function(q){S.chatMsgs=q.docs.map(function(z){var o=z.data();o.id=z.id;return o}).reverse();render()},function(){S.chatMsgs=[]});
+  db.collection("settings").doc("semester").onSnapshot(function(d){S.semesterSettings=d.exists?d.data():null;render()},function(){S.semesterSettings=null});
 
   /* chatApproval student listener moved to setupRole */
   /* chatApprovals listener moved to setupRole — see below */
   db.collection("meta").doc("app").onSnapshot(function(d){var x=d.data()||{};S.upd=(x.latest>APP_VERSION)?x:null;render()},function(){});
   auth.onAuthStateChanged(function(u){
-    UNSUBS.forEach(function(f){try{f()}catch(e){}});UNSUBS=[];S.myReq=null;S.reqs=[];S.reps=[];S.allAdmins=[];S.students=[];S.adminPanel=false;REPINFO={};MYUID=u?u.uid:"";
+    UNSUBS.forEach(function(f){try{f()}catch(e){}});UNSUBS=[];S.myReq=null;S.reqs=[];S.reps=[];S.allAdmins=[];S.students=[];S.adminPanel=false;S.semesterSettings=null;REPINFO={};MYUID=u?u.uid:"";
     if(!u){MYNAME="";setRole("student");return}
     var _roleInit=false;
     UNSUBS.push(db.collection("admins").doc(u.uid).onSnapshot(function(d){
@@ -1376,12 +1392,68 @@ function searchResults(){
   if(results.length>15)h+='<div class="m" style="text-align:center;padding:6px">و '+( results.length-15)+' نتيجة أخرى...</div>';
   return h+'</div>';
 }
+function getSemesterMode(){
+  if(S.role!=="student")return"normal";
+  var now=new Date();
+  var myExams=S.exams.filter(match);
+  var upExams=myExams.filter(function(e){
+    var exam=new Date(e.date.replace(/\//g,"-")+"T"+parseExamTime(e.time));
+    return exam>now;
+  });
+  var allPast=myExams.length>0&&upExams.length===0;
+  var hasLectures=S.courses.filter(match).length>0;
+  var hasUpcoming=upExams.length>0;
+  if(hasUpcoming)return"exam";
+  if(allPast&&!hasLectures)return"vacation";
+  if(allPast)return"normal";
+  return"normal";
+}
+function semesterTimerCard(icon,title,sub,daysVal,bg){
+  return'<div class="sem-timer" style="background:'+bg+'"><div class="sti">'+icon+'</div><div class="stx"><div class="st-t">'+title+'</div><div class="st-s">'+sub+'</div></div><div><div class="st-days">'+daysVal+'</div><div class="st-dl">يوم</div></div></div>';
+}
+function vacationCard(){
+  var myExams=S.exams.filter(match);
+  var totalExams=myExams.length;
+  var goalsData={};try{goalsData=JSON.parse(localStorage.getItem("goals_data")||"{}")}catch(x){}
+  var gCourses=S.courses.filter(match);var gNames={};gCourses.forEach(function(c){gNames[c.name]=1});var gNameList=Object.keys(gNames);
+  var gTotal=gNameList.length*6;var gDone=0;var gFields=["hw","quiz","seminar","report","mid","final"];
+  gNameList.forEach(function(n){gFields.forEach(function(f){if(goalsData[n+"__"+f])gDone++})});
+  var gPct=gTotal?Math.round(gDone/gTotal*100):0;
+  var h='<div class="sem-card" style="background:linear-gradient(135deg,#059669,#047857)">';
+  h+='<div style="font-size:40px;margin-bottom:4px">🎉</div>';
+  h+='<div class="sem-t">عطلة سعيدة!</div>';
+  h+='<div class="sem-s">انتهت الامتحانات — استمتع بوقتك</div>';
+  h+='<div class="sem-stats">';
+  h+='<div><div class="sn">'+gNameList.length+'</div><div class="sl">مواد</div></div>';
+  h+='<div><div class="sn">'+totalExams+'</div><div class="sl">امتحان</div></div>';
+  h+='<div><div class="sn">'+gPct+'%</div><div class="sl">سعيات</div></div>';
+  h+='</div></div>';
+  var ss=S.semesterSettings;
+  if(ss){
+    var now=new Date();now.setHours(0,0,0,0);
+    if(ss.resultsDate){
+      var rd=new Date(ss.resultsDate+"T00:00");
+      var rDays=Math.ceil((rd-now)/864e5);
+      if(rDays>0)h+=semesterTimerCard("📊","إعلان النتائج","النتائج ستُعلن بعد",rDays,"linear-gradient(135deg,#f59e0b,#d97706)");
+      else h+=semesterTimerCard("📊","إعلان النتائج","تم إعلان النتائج ✅","—","linear-gradient(135deg,#059669,#047857)");
+    }
+    if(ss.newSemesterDate){
+      var nd=new Date(ss.newSemesterDate+"T00:00");
+      var nDays=Math.ceil((nd-now)/864e5);
+      if(nDays>0)h+=semesterTimerCard("🎓","الكورس الجديد","يبدأ الدوام بعد",nDays,"linear-gradient(135deg,#3b82f6,#1d4ed8)");
+      else h+=semesterTimerCard("🎓","الكورس الجديد","بدأ الدوام ✅","—","linear-gradient(135deg,#059669,#047857)");
+    }
+  }
+  return h;
+}
 function examCountdown(){
   var now=new Date();
   var up=S.exams.filter(match).filter(function(e){
     var exam=new Date(e.date.replace(/\//g,"-")+"T"+parseExamTime(e.time));
     return exam>now;
   }).sort(function(a,b){return(a.date+a.time)>(b.date+b.time)?1:-1});
+  var mode=getSemesterMode();
+  if(mode==="vacation")return vacationCard();
   if(!up.length)return"";
   var e=up[0],d=daysLeft(e);
   var exam=new Date(e.date.replace(/\//g,"-")+"T"+parseExamTime(e.time));
@@ -1389,7 +1461,7 @@ function examCountdown(){
   var hrs=Math.floor(diff/3600000)%24,mins=Math.floor(diff/60000)%60;
   var dStr=d+"";
   var urgClr=d<=1?"#dc2626":d<=3?"#f59e0b":"#2f5bea";
-  return'<div class="card" style="background:linear-gradient(135deg,'+urgClr+','+urgClr+'cc);color:#fff;text-align:center;padding:12px">'
+  var h='<div class="card" style="background:linear-gradient(135deg,'+urgClr+','+urgClr+'cc);color:#fff;text-align:center;padding:12px">'
     +'<div style="font-size:11px;opacity:.9">⏰ الامتحان القادم</div>'
     +'<div style="font-size:15px;font-weight:800;margin:4px 0">'+esc(e.course)+'</div>'
     +'<div style="display:flex;justify-content:center;gap:8px;margin:6px 0">'
@@ -1399,6 +1471,15 @@ function examCountdown(){
     +'</div>'
     +'<div style="font-size:11px;opacity:.9">'+esc(e.date)+' · '+fmtTime12(e.time)+(e.type?' · '+esc(e.type):'')+'</div>'
     +'</div>';
+  // Show results countdown if in exam mode and settings exist
+  var ss=S.semesterSettings;
+  if(mode==="exam"&&ss&&ss.resultsDate){
+    var rnow=new Date();rnow.setHours(0,0,0,0);
+    var rd=new Date(ss.resultsDate+"T00:00");
+    var rDays=Math.ceil((rd-rnow)/864e5);
+    if(rDays>0)h+=semesterTimerCard("📊","إعلان النتائج","النتائج ستُعلن بعد",rDays,"linear-gradient(135deg,#f59e0b,#d97706)");
+  }
+  return h;
 }
 function settingsView(){
   var isDark=document.body.classList.contains("dark");
@@ -1425,6 +1506,20 @@ function settingsView(){
   h+='<button data-go="about" style="display:flex;align-items:center;gap:12px;padding:14px 16px;border:none;background:none;width:100%;text-align:right;cursor:pointer;font-size:15px;font-weight:600;color:var(--tx)">';
   h+='<span style="font-size:20px">ℹ️</span><span>حول التطبيق</span></button>';
   h+='</div>';
+  // Semester settings for dev/dean only
+  if(REAL==="dev"||S._adminLevel==="dean"){
+    var ss=S.semesterSettings||{};
+    h+='<div style="background:var(--card);border-radius:14px;overflow:hidden;border:1px solid var(--bd);margin-top:12px">';
+    h+='<div style="display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--bd)"><span style="font-size:20px">📅</span><span style="font-size:15px;font-weight:700">إعدادات الفصل الدراسي</span></div>';
+    h+='<div style="padding:14px 16px">';
+    h+='<div style="font-size:12px;color:var(--mu);margin-bottom:12px">فترة الامتحانات تُحدد تلقائياً من جدول الامتحانات. أدناه حدد تواريخ ما بعد الامتحانات:</div>';
+    h+='<div style="margin-bottom:10px"><label style="font-size:13px;font-weight:600;display:block;margin-bottom:4px">📊 موعد إعلان النتائج</label>';
+    h+='<input type="date" id="semResultsDate" value="'+(ss.resultsDate||"")+'" style="width:100%;padding:9px 10px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);font-size:15px;color:var(--tx)"></div>';
+    h+='<div style="margin-bottom:12px"><label style="font-size:13px;font-weight:600;display:block;margin-bottom:4px">🎓 بداية الكورس الجديد</label>';
+    h+='<input type="date" id="semNewDate" value="'+(ss.newSemesterDate||"")+'" style="width:100%;padding:9px 10px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);font-size:15px;color:var(--tx)"></div>';
+    h+='<button class="go" data-savesem="1" style="width:100%">💾 حفظ الإعدادات</button>';
+    h+='</div></div>';
+  }
   h+='<div style="text-align:center;padding:20px 0 8px;color:var(--mu);font-size:12px">جامعتي v1.6</div>';
   h+='</div>';
   return h;
@@ -2050,7 +2145,10 @@ function homeTiles(){
   var goalsData={};try{goalsData=JSON.parse(localStorage.getItem("goals_data")||"{}")}catch(x){}
   var gCourses=S.courses.filter(match);var gNames={};gCourses.forEach(function(c){gNames[c.name]=1});var gNameList=Object.keys(gNames);var gTotal=gNameList.length*6;var gDone=0;var gFields=["hw","quiz","seminar","report","mid","final"];gNameList.forEach(function(n){gFields.forEach(function(f){if(goalsData[n+"__"+f])gDone++})});
   info.goals=gDone?gDone+"/"+gTotal+" مكتمل":"تتبع سعياتك";
-  var tiles=["today","sched","lec","notes","exams"];
+  var semMode=getSemesterMode();
+  var tiles;
+  if(semMode==="vacation"){tiles=["exams","lec","notes"]}
+  else{tiles=["today","sched","lec","notes","exams"]}
   if(REAL==="dev"||REAL==="prof"||REAL==="head")tiles.push("cal","assign","grade");
   if(REAL==="dev"||REAL==="prof"||REAL==="head")tiles.push("chat");
   tiles.push("complaints");
@@ -2261,6 +2359,14 @@ $("view").onclick=function(e){var gt=e.target.closest&&e.target.closest("[data-g
   else if(d.compmark){var cmid=d.compmark,newSt=d.newst||e.target.dataset.newst;if(db)db.collection("complaints").doc(cmid).update({status:newSt}).then(function(){var lbl={resolved:"resolve_complaint",rejected:"reject_complaint",reviewed:"review_complaint"};toast("✅ تم تحديث الحالة");logActivity(lbl[newSt]||"update_complaint","تحديث حالة شكوى")}).catch(fail)}
   else if(d.delcomp){if(REAL!=="dev")return;twoTap("comp"+d.delcomp,function(){if(db)db.collection("complaints").doc(d.delcomp).delete().then(function(){toast("🗑 تم حذف الشكوى");logActivity("delete_complaint","حذف شكوى")}).catch(fail)})}
   else if(d.goal){var gd={};try{gd=JSON.parse(localStorage.getItem("goals_data")||"{}")}catch(x){}gd[d.goal]=!gd[d.goal];try{localStorage.setItem("goals_data",JSON.stringify(gd))}catch(x){}render();return}
+    else if(d.savesem){
+    var rd=document.getElementById("semResultsDate"),nd=document.getElementById("semNewDate");
+    if(!db){toast("❌ لا يوجد اتصال");return}
+    var data={};
+    if(rd&&rd.value)data.resultsDate=rd.value;
+    if(nd&&nd.value)data.newSemesterDate=nd.value;
+    data.updatedBy=MYNAME||MYUID;data.updatedAt=Date.now();
+    db.collection("settings").doc("semester").set(data,{merge:true}).then(function(){toast("✅ تم حفظ إعدادات الفصل");logActivity("update_semester","تحديث إعدادات الفصل الدراسي")}).catch(fail);return}
     else if(d.hideinst){try{localStorage.setItem("hideInstall","1")}catch(x){}render()}
   else if(d.notif){try{Notification.requestPermission().then(function(){saveFcmToken();render()})}catch(x){}}
   else if(d.signup){S.signupMode=!S.signupMode;render()}
