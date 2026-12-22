@@ -1454,12 +1454,19 @@ function vacationCard(){
 }
 function examCountdown(){
   var now=new Date();
-  var up=S.exams.filter(match).filter(function(e){
+  var allMatch=S.exams.filter(match);
+  var up=allMatch.filter(function(e){
     var noon=new Date(e.date.replace(/\//g,"-")+"T12:00:00");
     return noon>now;
   }).sort(function(a,b){return(a.date+a.time)>(b.date+b.time)?1:-1});
   var mode=getSemesterMode();
-  if(mode==="vacation")return vacationCard();
+  var ss=S.semesterSettings||{};
+  if(ss.hideVacation){/* admin disabled vacation card */}
+  else if(mode==="vacation")return vacationCard();
+  else if(!up.length){
+    if(allMatch.length)return'<div class="card" style="background:linear-gradient(135deg,#059669,#047857);color:#fff;text-align:center;padding:20px 12px"><div style="font-size:40px;margin-bottom:8px">🎉</div><div style="font-size:18px;font-weight:800;margin-bottom:4px">عطلة سعيدة!</div><div style="font-size:13px;opacity:.9">انتهت جميع الامتحانات — استمتع بعطلتك</div></div>';
+    return"";
+  }
   if(!up.length)return"";
   var e=up[0];
   var exam=new Date(e.date.replace(/\//g,"-")+"T"+parseExamTime(e.time));
@@ -1523,6 +1530,10 @@ function settingsView(){
     h+='<div style="display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--bd)"><span style="font-size:20px">📅</span><span style="font-size:15px;font-weight:700">إعدادات الفصل الدراسي</span></div>';
     h+='<div style="padding:14px 16px">';
     h+='<div style="font-size:12px;color:var(--mu);margin-bottom:12px">فترة الامتحانات تُحدد تلقائياً من جدول الامتحانات. أدناه حدد تواريخ ما بعد الامتحانات:</div>';
+    h+='<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--bg);border-radius:10px;margin-bottom:12px;border:1px solid var(--bd)">';
+    h+='<div><div style="font-size:13px;font-weight:600">🚫 إيقاف بطاقة العطلة</div><div style="font-size:11px;color:var(--mu)">يخفي كارد العطلة عن جميع الأقسام والمراحل</div></div>';
+    h+='<label style="position:relative;width:44px;min-width:44px;height:24px;cursor:pointer"><input type="checkbox" id="semHideVac" '+(ss.hideVacation?'checked':'')+' style="position:absolute;opacity:0;width:0;height:0"><span style="position:absolute;inset:0;background:'+(ss.hideVacation?'#059669':'#ccc')+';border-radius:24px;transition:.2s"></span><span style="position:absolute;top:2px;'+(ss.hideVacation?'right:2px':'left:2px')+';width:20px;height:20px;background:#fff;border-radius:50%;transition:.2s"></span></label>';
+    h+='</div>';
     h+='<div style="margin-bottom:10px"><label style="font-size:13px;font-weight:600;display:block;margin-bottom:4px">📊 موعد إعلان النتائج</label>';
     h+='<input type="date" id="semResultsDate" value="'+(ss.resultsDate||"")+'" style="width:100%;padding:9px 10px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);font-size:15px;color:var(--tx)"></div>';
     h+='<div style="margin-bottom:12px"><label style="font-size:13px;font-weight:600;display:block;margin-bottom:4px">🎓 بداية الكورس الجديد</label>';
@@ -2371,11 +2382,12 @@ $("view").onclick=function(e){var gt=e.target.closest&&e.target.closest("[data-g
   var goalBtn=e.target.closest&&e.target.closest("[data-goal]");
   if(goalBtn){var gk=goalBtn.dataset.goal;var gd={};try{gd=JSON.parse(localStorage.getItem("goals_data")||"{}")}catch(x){}gd[gk]=!gd[gk];try{localStorage.setItem("goals_data",JSON.stringify(gd))}catch(x){}render();return}
     else if(d.savesem){
-    var rd=document.getElementById("semResultsDate"),nd=document.getElementById("semNewDate");
+    var rd=document.getElementById("semResultsDate"),nd=document.getElementById("semNewDate"),hv=document.getElementById("semHideVac");
     if(!db){toast("❌ لا يوجد اتصال");return}
     var data={};
     if(rd&&rd.value)data.resultsDate=rd.value;
     if(nd&&nd.value)data.newSemesterDate=nd.value;
+    data.hideVacation=!!(hv&&hv.checked);
     data.updatedBy=MYNAME||MYUID;data.updatedAt=Date.now();
     db.collection("settings").doc("semester").set(data,{merge:true}).then(function(){toast("✅ تم حفظ إعدادات الفصل");logActivity("update_semester","تحديث إعدادات الفصل الدراسي")}).catch(fail);return}
     else if(d.hideinst){try{localStorage.setItem("hideInstall","1")}catch(x){}render()}
