@@ -365,18 +365,17 @@ function userMenu(id,role,restricted,level){
   var promTo=role==="rep"?"prof":role==="prof"?"head":"";
   var demTo=role==="head"?"prof":role==="prof"?"rep":"";
   var h='<div class="usr-menu">';
-  h+='<button class="dots" data-usrmenu="'+esc(id)+'">⋮</button>';
+  h+='<button data-usrmenu="'+esc(id)+'" style="width:32px;height:32px;border-radius:8px;border:1px solid var(--bd);background:var(--card);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--tx);font-size:18px">⋮</button>';
   if(isOpen){
-    h+='<div class="usr-dd-backdrop" data-closemenu="1"></div><div class="usr-dd">';
-    if(canPromote)h+='<button data-promote="'+esc(id)+'" data-to="'+promTo+'">⬆️ ترقية إلى '+esc(rlbl[promTo]||"")+'</button>';
-    if(canDemote)h+='<button data-demote="'+esc(id)+'" data-to="'+demTo+'">⬇️ تخفيض إلى '+esc(rlbl[demTo]||"")+'</button>';
-    // Level toggle for head role (dean/head) - only dev can set
+    h+='<div class="usr-dd-backdrop" data-closemenu="1"></div><div class="usr-dd" style="border-radius:12px;overflow:hidden;border:1px solid var(--bd);box-shadow:0 8px 24px rgba(0,0,0,.12)">';
+    if(canPromote)h+='<button data-promote="'+esc(id)+'" data-to="'+promTo+'" style="display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;border:none;background:var(--card);cursor:pointer;font-size:13px;color:var(--tx);border-bottom:1px solid var(--bd)">⬆️ ترقية إلى '+esc(rlbl[promTo]||"")+'</button>';
+    if(canDemote)h+='<button data-demote="'+esc(id)+'" data-to="'+demTo+'" style="display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;border:none;background:var(--card);cursor:pointer;font-size:13px;color:var(--tx);border-bottom:1px solid var(--bd)">⬇️ تخفيض إلى '+esc(rlbl[demTo]||"")+'</button>';
     if(isDv&&role==="head"){
-      if(level==="dean")h+='<button data-setlevel="'+esc(id)+'" data-lvl="head">🏛️ تحويل إلى رئيس قسم</button>';
-      else h+='<button data-setlevel="'+esc(id)+'" data-lvl="dean">🎓 تحويل إلى عميد</button>';
+      if(level==="dean")h+='<button data-setlevel="'+esc(id)+'" data-lvl="head" style="display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;border:none;background:var(--card);cursor:pointer;font-size:13px;color:var(--tx);border-bottom:1px solid var(--bd)">🏛️ تحويل إلى رئيس قسم</button>';
+      else h+='<button data-setlevel="'+esc(id)+'" data-lvl="dean" style="display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;border:none;background:var(--card);cursor:pointer;font-size:13px;color:var(--tx);border-bottom:1px solid var(--bd)">🎓 تحويل إلى عميد</button>';
     }
-    h+='<button data-restrict="'+esc(id)+'">'+(restricted?'🔓 إلغاء التقييد':'🔒 تقييد الحساب')+'</button>';
-    h+='<button class="dng" data-delusr="'+esc(id)+'">🗑 حذف الحساب</button>';
+    h+='<button data-restrict="'+esc(id)+'" style="display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;border:none;background:var(--card);cursor:pointer;font-size:13px;color:var(--tx);border-bottom:1px solid var(--bd)">'+(restricted?'🔓 إلغاء التقييد':'🔒 تقييد الحساب')+'</button>';
+    h+='<button class="dng" data-delusr="'+esc(id)+'" style="display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;border:none;background:var(--card);cursor:pointer;font-size:13px;color:#dc2626">🗑 حذف الحساب</button>';
     h+='</div>';
   }
   return h+'</div>';
@@ -1249,50 +1248,101 @@ function adminPanel(){
   var allList=(S.allAdmins||[]).filter(function(a){return isDv||a.role!=="dev"});
   var admins=allList.filter(function(a){return a.role!=="rep"});
   var reps=allList.filter(function(a){return a.role==="rep"});
-  var roleLabels={dev:"🔧 مطوّر",head:"👔 رئيس قسم",prof:"📚 أستاذ",rep:"🎓 ممثل كروب"};
+  var roleLabels={dev:"🔧 مطوّر",head:"👔 رئيس قسم",prof:"📚 أستاذ",rep:"🎓 ممثل"};
+  var roleColors={dev:["linear-gradient(135deg,#7c3aed,#5b21b6)","#ede9fe","#5b21b6"],head:["linear-gradient(135deg,#3b82f6,#1d4ed8)","#dbeafe","#1e40af"],prof:["linear-gradient(135deg,#0891b2,#0e7490)","#cffafe","#0e7490"],rep:["linear-gradient(135deg,#059669,#047857)","#dcfce7","#15803d"]};
   function roleLabel(a){if(a.role==="head"&&a.level==="dean")return"🎓 عميد";return roleLabels[a.role]||a.role}
-  var h='<div class="card"><div class="row" style="align-items:center"><div class="t">⚙️ إدارة المستخدمين</div><button class="x" data-admtog="1" style="font-size:14px">'+(S.adminPanel?"▲ إخفاء":"▼ عرض")+'</button></div>';
-  if(!S.adminPanel)return h+'<div class="m">إدارة الأساتذة والممثلين والصلاحيات</div></div>';
+  function initials(name){if(!name)return"؟";var w=name.split(" ");return w.length>1?(w[0].charAt(0)+"."+w[w.length-1].charAt(0)):w[0].charAt(0)}
+  function roleBadge(a){var rc=roleColors[a.role]||roleColors.prof;return'<span style="background:'+rc[1]+';color:'+rc[2]+';font-size:10px;padding:2px 8px;border-radius:6px;font-weight:700;white-space:nowrap">'+roleLabel(a)+'</span>'}
+  var stdCount=S.students?S.students.length:0;
+  // --- Header ---
+  var h='<div style="background:linear-gradient(135deg,#1e293b,#334155);border-radius:14px;padding:16px;margin:12px 0 10px;color:#fff">';
+  h+='<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">';
+  h+='<div style="display:flex;align-items:center;gap:10px"><div style="width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;font-size:18px">⚙️</div>';
+  h+='<div><div style="font-size:15px;font-weight:800">إدارة المستخدمين</div><div style="font-size:11px;opacity:.6">إدارة الصلاحيات والأدوار</div></div></div>';
+  h+='<button data-admtog="1" style="font-size:12px;opacity:.6;background:none;border:none;color:#fff;cursor:pointer">'+(S.adminPanel?"▲ إخفاء":"▼ عرض")+'</button></div>';
+  if(!S.adminPanel){
+    h+='<div style="display:flex;gap:8px">';
+    h+='<div style="flex:1;background:rgba(255,255,255,.08);border-radius:10px;padding:10px;text-align:center"><div style="font-size:20px;font-weight:700">'+admins.length+'</div><div style="font-size:10px;opacity:.6">إداريون</div></div>';
+    h+='<div style="flex:1;background:rgba(255,255,255,.08);border-radius:10px;padding:10px;text-align:center"><div style="font-size:20px;font-weight:700">'+reps.length+'</div><div style="font-size:10px;opacity:.6">ممثلون</div></div>';
+    h+='<div style="flex:1;background:rgba(255,255,255,.08);border-radius:10px;padding:10px;text-align:center"><div style="font-size:20px;font-weight:700">'+stdCount+'</div><div style="font-size:10px;opacity:.6">طلاب</div></div>';
+    h+='</div>';
+    return h+'</div>';
+  }
+  h+='<div style="display:flex;gap:8px">';
+  h+='<div style="flex:1;background:rgba(255,255,255,.08);border-radius:10px;padding:10px;text-align:center"><div style="font-size:20px;font-weight:700">'+admins.length+'</div><div style="font-size:10px;opacity:.6">إداريون</div></div>';
+  h+='<div style="flex:1;background:rgba(255,255,255,.08);border-radius:10px;padding:10px;text-align:center"><div style="font-size:20px;font-weight:700">'+reps.length+'</div><div style="font-size:10px;opacity:.6">ممثلون</div></div>';
+  h+='<div style="flex:1;background:rgba(255,255,255,.08);border-radius:10px;padding:10px;text-align:center"><div style="font-size:20px;font-weight:700">'+stdCount+'</div><div style="font-size:10px;opacity:.6">طلاب</div></div>';
+  h+='</div></div>';
   // --- قسم الإداريين ---
-  h+='<div class="m" style="margin:8px 0 4px;font-weight:700">👔 الإداريون والأساتذة ('+admins.length+')</div>';
+  h+='<div style="background:var(--card);border-radius:14px;overflow:hidden;border:1px solid var(--bd);margin-bottom:10px">';
+  h+='<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--bd)">';
+  h+='<div style="display:flex;align-items:center;gap:8px"><div style="width:28px;height:28px;border-radius:8px;background:#dbeafe;display:flex;align-items:center;justify-content:center;font-size:14px">👔</div>';
+  h+='<span style="font-size:14px;font-weight:700">الإداريون والأساتذة</span>';
+  h+='<span style="background:var(--bg2);font-size:11px;padding:2px 8px;border-radius:10px;color:var(--mu)">'+admins.length+'</span></div>';
+  h+='<button data-togadm="1" style="background:'+(S.addAdmOpen?"#ef4444":"var(--pr)")+';color:#fff;border:none;border-radius:8px;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer">'+(S.addAdmOpen?"✕ إلغاء":"➕ إضافة")+'</button></div>';
+  if(S.addAdmOpen){
+    h+='<div style="padding:14px 16px;border-bottom:1px solid var(--bd);background:var(--bg2)">';
+    h+='<form data-f="addAdmin" style="display:grid;gap:8px">';
+    h+='<input name="email" type="email" placeholder="📧 البريد الإلكتروني" required style="width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);font-size:14px;color:var(--tx)">';
+    h+='<input name="name" placeholder="👤 الاسم الكامل" required style="width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);font-size:14px;color:var(--tx)">';
+    h+='<select name="role" required style="width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);font-size:14px;color:var(--tx)"><option value="">🛡️ اختر الدور</option><option value="head">رئيس قسم / عميد</option><option value="prof">أستاذ</option>'+(isDv?'<option value="dev">مطوّر</option>':'')+'</select>';
+    h+='<button class="go" style="width:100%">إضافة</button></form></div>';
+  }
   if(admins.length){
     admins.forEach(function(a){
-      var rl=roleLabel(a);
+      var rc=roleColors[a.role]||roleColors.prof;
       var isME=a.id===MYUID;
       var btns="";
       if(!isME&&(isDv||a.role!=="dev"))btns=userMenu(a.id,a.role,a.restricted,a.level);
-      else if(isME)btns='<span class="m" style="font-size:12px">أنت</span>';
-      h+='<div class="row" style="padding:8px 0;border-top:1px solid var(--bd);align-items:center"><div><div class="t" style="font-size:15px">'+esc(a.name||"بدون اسم")+' <span class="tg">'+rl+'</span>'+(a.restricted?' <span style="color:#ef4444;font-size:11px">🔒</span>':'')+'</div><div class="m" style="font-size:12px">'+(a.email?esc(a.email):"")+'</div></div>'+btns+'</div>';
+      h+='<div style="padding:12px 16px;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:12px">';
+      h+='<div style="width:40px;height:40px;border-radius:50%;background:'+rc[0]+';display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700;flex:none">'+initials(a.name)+'</div>';
+      h+='<div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">';
+      h+='<span style="font-size:14px;font-weight:700;color:var(--tx)">'+esc(a.name||"بدون اسم")+'</span>';
+      h+=roleBadge(a);
+      if(a.restricted)h+=' <span style="color:#ef4444;font-size:11px">🔒</span>';
+      h+='</div>';
+      if(isME)h+='<div style="font-size:12px;color:var(--pr);margin-top:2px">أنت</div>';
+      else if(a.email)h+='<div style="font-size:12px;color:var(--mu);margin-top:2px">'+esc(a.email)+'</div>';
+      h+='</div>'+btns+'</div>';
     });
-  }else h+='<div class="m">لا يوجد.</div>';
-  h+='<button class="go full" data-togadm="1" style="margin:10px 0 6px;background:'+(S.addAdmOpen?"#ef4444":"var(--pr)")+'">'+(S.addAdmOpen?"✕ إخفاء":"➕ إضافة إداري / أستاذ")+'</button>';
-  if(S.addAdmOpen){
-  h+='<form class="add" data-f="addAdmin">';
-  h+='<input class="full" name="email" type="email" placeholder="البريد الإلكتروني" required>';
-  h+='<input class="full" name="name" placeholder="الاسم الكامل" required>';
-  h+='<select name="role" class="full" required><option value="">اختر الدور</option><option value="head">رئيس قسم / عميد</option><option value="prof">أستاذ</option>'+(isDv?'<option value="dev">مطوّر</option>':'')+'</select>';
-  h+='<button class="go full">إضافة</button></form>';
-  }
+  }else h+='<div style="padding:16px;text-align:center;color:var(--mu);font-size:13px">لا يوجد إداريون</div>';
+  h+='</div>';
   // --- قسم الممثلين ---
-  h+='<div class="m" style="margin:18px 0 4px;font-weight:700">🎓 ممثلو الكروبات ('+reps.length+')</div>';
+  h+='<div style="background:var(--card);border-radius:14px;overflow:hidden;border:1px solid var(--bd);margin-bottom:10px">';
+  h+='<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--bd)">';
+  h+='<div style="display:flex;align-items:center;gap:8px"><div style="width:28px;height:28px;border-radius:8px;background:#dcfce7;display:flex;align-items:center;justify-content:center;font-size:14px">🎓</div>';
+  h+='<span style="font-size:14px;font-weight:700">ممثلو الكروبات</span>';
+  h+='<span style="background:var(--bg2);font-size:11px;padding:2px 8px;border-radius:10px;color:var(--mu)">'+reps.length+'</span></div>';
+  h+='<button data-togrep="1" style="background:'+(S.addRepOpen?"#ef4444":"#059669")+';color:#fff;border:none;border-radius:8px;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer">'+(S.addRepOpen?"✕ إلغاء":"➕ إضافة")+'</button></div>';
+  if(S.addRepOpen){
+    h+='<div style="padding:14px 16px;border-bottom:1px solid var(--bd);background:var(--bg2)">';
+    h+='<form data-f="addRep" style="display:grid;gap:8px">';
+    h+='<input name="email" type="email" placeholder="📧 البريد الإلكتروني للممثل" required style="width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);font-size:14px;color:var(--tx)">';
+    h+='<input name="name" placeholder="👤 الاسم الكامل" required style="width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);font-size:14px;color:var(--tx)">';
+    h+='<select name="dept" style="width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);font-size:14px;color:var(--tx)"><option value="">🏛️ القسم (اختياري)</option>'+deptGroups("")+'</select>';
+    h+='<select name="stage" required style="width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);font-size:14px;color:var(--tx)"><option value="">📚 المرحلة *</option>'+opts(STAGES,"")+'</select>';
+    h+='<select name="grp" required style="width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);font-size:14px;color:var(--tx)"><option value="">👥 الكروب *</option>'+opts(groups(),"")+'</select>';
+    h+='<button class="go" style="width:100%;background:#059669">إضافة ممثل</button></form></div>';
+  }
   if(reps.length){
     reps.forEach(function(a){
+      var rc=roleColors.rep;
       var info='كروب '+esc(a.grp||"")+(a.stage?' · المرحلة '+esc(a.stage):"")+(a.dept?' · '+esc(a.dept):"");
-      h+='<div class="row" style="padding:8px 0;border-top:1px solid var(--bd);align-items:center"><div><div class="t" style="font-size:15px">'+esc(a.name||"بدون اسم")+(a.restricted?' <span style="color:#ef4444;font-size:11px">🔒 مقيّد</span>':'')+'</div><div class="m" style="font-size:12px">'+info+(a.email?'<br>'+esc(a.email):"")+'</div></div>'+userMenu(a.id,a.role,a.restricted)+'</div>';
+      h+='<div style="padding:12px 16px;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:12px">';
+      h+='<div style="width:40px;height:40px;border-radius:50%;background:'+rc[0]+';display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700;flex:none">'+initials(a.name)+'</div>';
+      h+='<div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">';
+      h+='<span style="font-size:14px;font-weight:700;color:var(--tx)">'+esc(a.name||"بدون اسم")+'</span>';
+      h+=roleBadge(a);
+      if(a.restricted)h+=' <span style="color:#ef4444;font-size:11px">🔒</span>';
+      h+='</div>';
+      h+='<div style="font-size:12px;color:var(--mu);margin-top:2px">'+info+'</div>';
+      if(a.email)h+='<div style="font-size:11px;color:var(--mu)">'+esc(a.email)+'</div>';
+      h+='</div>'+userMenu(a.id,a.role,a.restricted)+'</div>';
     });
-  }else h+='<div class="m">لا يوجد ممثلون.</div>';
-  h+='<button class="go full" data-togrep="1" style="margin:10px 0 6px;background:'+(S.addRepOpen?"#ef4444":"#059669")+'">'+(S.addRepOpen?"✕ إخفاء":"➕ إضافة ممثل كروب")+'</button>';
-  if(S.addRepOpen){
-  h+='<form class="add" data-f="addRep">';
-  h+='<input class="full" name="email" type="email" placeholder="البريد الإلكتروني للممثل" required>';
-  h+='<input class="full" name="name" placeholder="الاسم الكامل" required>';
-  h+='<select name="dept"><option value="">القسم (اختياري)</option>'+deptGroups("")+'</select>';
-  h+='<select name="stage" required><option value="">المرحلة *</option>'+opts(STAGES,"")+'</select>';
-  h+='<select name="grp" required><option value="">الكروب *</option>'+opts(groups(),"")+'</select>';
-  h+='<button class="go full">إضافة ممثل</button></form>';
-  }
-  h+='<div class="hint" style="margin-top:8px">⚠️ يجب أن يكون المستخدم قد أنشأ حساباً أولاً. سيحصل على صلاحيته تلقائياً عند تسجيل دخوله.</div>';
-  return h+'</div>';
+  }else h+='<div style="padding:16px;text-align:center;color:var(--mu);font-size:13px">لا يوجد ممثلون</div>';
+  h+='</div>';
+  h+='<div style="display:flex;align-items:center;gap:6px;justify-content:center;padding:4px 0;color:var(--mu);font-size:11px">⚠️ يجب أن يكون المستخدم قد أنشأ حساباً أولاً</div>';
+  return h;
 }
 function svg(p){return'<svg viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>'}
 var IC={
