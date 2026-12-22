@@ -349,7 +349,7 @@ function markAllNotifsSeen(){
 var SEED={courses:[],exams:[],notes:[]};
 try{SEED=JSON.parse($("data").textContent)}catch(e){}
 var APP_VERSION=1,REAL="student",MYNAME="",MYUID="",REPINFO={},UNSUBS=[],PT=null,db=null,auth=null;
-S.reqs=[];S.reps=[];S.allAdmins=[];S.myReq=null;S.pend=null;S.rr=null;S.students=[];S.adminPanel=false;S.addAdmOpen=false;S.addRepOpen=false;S.signupMode=false;S.searchQ="";S.stdQ="";S.actLog=[];S.lectures=[];S.statsTab="overview";S.attendance=[];S.attDate=new Date().toISOString().slice(0,10);S.attMarks={};S.attSaved=false;S.attStage="";S.attGrp="";S.calendar=[];S.assignments=[];S.grades=[];S.chatMsgs=[];S.chatText="";S.chatApproval=null;S.chatReqs=[];S.chatNameInput="";S.complaints=[];S.compTab="form";S.compFilter="all";S._notifFilter="all";S.semesterSettings=null;
+S.reqs=[];S.reps=[];S.allAdmins=[];S.myReq=null;S.pend=null;S.rr=null;S.students=[];S.adminPanel=false;S.addAdmOpen=false;S.addRepOpen=false;S.signupMode=false;S.searchQ="";S.stdQ="";S.admTab="all";S.admQ="";S.actLog=[];S.lectures=[];S.statsTab="overview";S.attendance=[];S.attDate=new Date().toISOString().slice(0,10);S.attMarks={};S.attSaved=false;S.attStage="";S.attGrp="";S.calendar=[];S.assignments=[];S.grades=[];S.chatMsgs=[];S.chatText="";S.chatApproval=null;S.chatReqs=[];S.chatNameInput="";S.complaints=[];S.compTab="form";S.compFilter="all";S._notifFilter="all";S.semesterSettings=null;
 try{var _st=localStorage.getItem("curTab");var _validTabs=["home","sched","today","exams","lec","cal","assign","grade","chat","students","att","stats","log","dash","complaints","allnotif","about","profile","notes","settings","goals"];if(_st&&_validTabs.indexOf(_st)>=0)S.tab=_st;else{S.tab="home";localStorage.setItem("curTab","home")}}catch(e){}
 function toast(m){var t=document.getElementById("toast");if(!t){t=document.createElement("div");t.id="toast";t.className="toast";document.body.appendChild(t)}t.textContent=m;t.style.display="block";clearTimeout(t._t);t._t=setTimeout(function(){t.style.display="none"},3500)}
 function twoTap(k,fn){if(S.pend===k){S.pend=null;clearTimeout(PT);fn();render();return}S.pend=k;render();clearTimeout(PT);PT=setTimeout(function(){S.pend=null;render()},4000)}
@@ -1254,6 +1254,7 @@ function adminPanel(){
   function initials(name){if(!name)return"؟";var w=name.split(" ");return w.length>1?(w[0].charAt(0)+"."+w[w.length-1].charAt(0)):w[0].charAt(0)}
   function roleBadge(a){var rc=roleColors[a.role]||roleColors.prof;return'<span style="background:'+rc[1]+';color:'+rc[2]+';font-size:10px;padding:2px 8px;border-radius:6px;font-weight:700;white-space:nowrap">'+roleLabel(a)+'</span>'}
   var stdCount=S.students?S.students.length:0;
+  var tab=S.admTab||"all";
   // --- Header ---
   var h='<div style="background:linear-gradient(135deg,#1e293b,#334155);border-radius:14px;padding:16px;margin:12px 0 10px;color:#fff">';
   h+='<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">';
@@ -1273,74 +1274,192 @@ function adminPanel(){
   h+='<div style="flex:1;background:rgba(255,255,255,.08);border-radius:10px;padding:10px;text-align:center"><div style="font-size:20px;font-weight:700">'+reps.length+'</div><div style="font-size:10px;opacity:.6">ممثلون</div></div>';
   h+='<div style="flex:1;background:rgba(255,255,255,.08);border-radius:10px;padding:10px;text-align:center"><div style="font-size:20px;font-weight:700">'+stdCount+'</div><div style="font-size:10px;opacity:.6">طلاب</div></div>';
   h+='</div></div>';
+
+  // === اقتراح 5: تنبيهات ذكية ===
+  var alerts=[];
+  var stds=S.students||[];
+  var noGrp=stds.filter(function(s){return !s.grp});
+  if(noGrp.length)alerts.push({icon:"⚠️",bg:"#FCEBEB",color:"#791F1F",title:noGrp.length+" طالب بدون كروب",sub:"يحتاجون تعيين مجموعة ليظهر لهم الجدول"});
+  var noShift=stds.filter(function(s){return !s.shift});
+  if(noShift.length>0&&noShift.length<stds.length)alerts.push({icon:"⚠️",bg:"#FAEEDA",color:"#633806",title:noShift.length+" طالب بدون نوع دراسة",sub:"يحتاجون تحديد صباحي أو مسائي"});
+  var stageStds={};STAGES.forEach(function(st){stageStds[st]=stds.filter(function(s){return s.stage===st})});
+  var grpList=groups();
+  STAGES.forEach(function(st){
+    grpList.forEach(function(g){
+      var hasRep=reps.some(function(r){return r.stage===st&&(r.grp===g||r.grp&&r.grp.charAt(0)===g.charAt(0))});
+      var hasStd=stds.some(function(s){return s.stage===st&&(s.grp===g||s.grp&&s.grp.charAt(0)===g.charAt(0))});
+      if(hasStd&&!hasRep)alerts.push({icon:"ℹ️",bg:"#FAEEDA",color:"#633806",title:"ممثل كروب "+g+" غير معيّن",sub:"المرحلة "+st+" تحتاج ممثل لكروب "+g});
+    });
+  });
+  if(alerts.length){
+    h+='<div style="margin-bottom:10px">';
+    alerts.slice(0,3).forEach(function(al){
+      h+='<div style="background:'+al.bg+';border-radius:10px;padding:10px 12px;font-size:12px;color:'+al.color+';display:flex;gap:8px;align-items:flex-start;margin-bottom:6px">';
+      h+='<span style="font-size:16px;flex-shrink:0;margin-top:1px">'+al.icon+'</span>';
+      h+='<div><div style="font-weight:700;margin-bottom:1px">'+al.title+'</div>';
+      h+='<div style="font-size:11px;opacity:.8">'+al.sub+'</div></div></div>';
+    });
+    if(alerts.length>3)h+='<div style="text-align:center;font-size:11px;color:var(--mu);padding:2px">و '+(alerts.length-3)+' تنبيه آخر</div>';
+    h+='</div>';
+  }
+
+  // === اقتراح 1: تبويبات ===
+  var tabs=[{k:"all",t:"الكل",n:allList.length+stdCount},{k:"admins",t:"إداريون",n:admins.length},{k:"reps",t:"ممثلون",n:reps.length},{k:"students",t:"طلاب",n:stdCount}];
+  h+='<div style="display:flex;gap:4px;margin-bottom:10px">';
+  tabs.forEach(function(tb){
+    var act=tab===tb.k;
+    h+='<button data-admtab="'+tb.k+'" style="flex:1;text-align:center;padding:8px 2px;border-radius:10px;font-size:11px;font-weight:700;cursor:pointer;border:1px solid '+(act?"transparent":"var(--bd)")+';background:'+(act?"var(--pr)":"var(--card)")+';color:'+(act?"#fff":"var(--mu)")+'">'+tb.t+' <span style="font-size:10px;opacity:.7">('+tb.n+')</span></button>';
+  });
+  h+='</div>';
+
+  // === بحث ===
+  h+='<input id="admSearch" type="search" placeholder="🔍 بحث بالاسم أو الإيميل..." oninput="S.admQ=this.value;render()" value="'+esc(S.admQ||"")+'" style="width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);font-size:13px;color:var(--tx);box-sizing:border-box;margin-bottom:10px">';
+
+  var q=(S.admQ||"").toLowerCase();
+
+  // === فلتر المستخدمين ===
+  function matchQ(a){
+    if(!q)return true;
+    return (a.name||"").toLowerCase().indexOf(q)>=0||(a.email||"").toLowerCase().indexOf(q)>=0;
+  }
+
   // --- قسم الإداريين ---
-  h+='<div style="background:var(--card);border-radius:14px;overflow:hidden;border:1px solid var(--bd);margin-bottom:10px">';
-  h+='<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--bd)">';
-  h+='<div style="display:flex;align-items:center;gap:8px"><div style="width:28px;height:28px;border-radius:8px;background:#dbeafe;display:flex;align-items:center;justify-content:center;font-size:14px">👔</div>';
-  h+='<span style="font-size:14px;font-weight:700">الإداريون والأساتذة</span>';
-  h+='<span style="background:var(--bg2);font-size:11px;padding:2px 8px;border-radius:10px;color:var(--mu)">'+admins.length+'</span></div>';
-  h+='<button data-togadm="1" style="background:'+(S.addAdmOpen?"#ef4444":"var(--pr)")+';color:#fff;border:none;border-radius:8px;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer">'+(S.addAdmOpen?"✕ إلغاء":"➕ إضافة")+'</button></div>';
-  if(S.addAdmOpen){
-    h+='<div style="padding:14px 16px;border-bottom:1px solid var(--bd);background:var(--bg2)">';
-    h+='<form data-f="addAdmin" style="display:grid;gap:8px">';
-    h+='<input name="email" type="email" placeholder="📧 البريد الإلكتروني" required style="width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);font-size:14px;color:var(--tx)">';
-    h+='<input name="name" placeholder="👤 الاسم الكامل" required style="width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);font-size:14px;color:var(--tx)">';
-    h+='<select name="role" required style="width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);font-size:14px;color:var(--tx)"><option value="">🛡️ اختر الدور</option><option value="head">رئيس قسم / عميد</option><option value="prof">أستاذ</option>'+(isDv?'<option value="dev">مطوّر</option>':'')+'</select>';
-    h+='<button class="go" style="width:100%">إضافة</button></form></div>';
+  if(tab==="all"||tab==="admins"){
+    var filtAdmins=admins.filter(matchQ);
+    h+='<div style="background:var(--card);border-radius:14px;overflow:hidden;border:1px solid var(--bd);margin-bottom:10px">';
+    h+='<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--bd)">';
+    h+='<div style="display:flex;align-items:center;gap:8px"><div style="width:28px;height:28px;border-radius:8px;background:#dbeafe;display:flex;align-items:center;justify-content:center;font-size:14px">👔</div>';
+    h+='<span style="font-size:14px;font-weight:700">الإداريون والأساتذة</span>';
+    h+='<span style="background:var(--bg2);font-size:11px;padding:2px 8px;border-radius:10px;color:var(--mu)">'+filtAdmins.length+'</span></div>';
+    h+='<button data-togadm="1" style="background:'+(S.addAdmOpen?"#ef4444":"var(--pr)")+';color:#fff;border:none;border-radius:8px;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer">'+(S.addAdmOpen?"✕ إلغاء":"➕ إضافة")+'</button></div>';
+    if(S.addAdmOpen){
+      h+='<div style="padding:14px 16px;border-bottom:1px solid var(--bd);background:var(--bg2)">';
+      h+='<form data-f="addAdmin" style="display:grid;gap:8px">';
+      h+='<input name="email" type="email" placeholder="📧 البريد الإلكتروني" required style="width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);font-size:14px;color:var(--tx)">';
+      h+='<input name="name" placeholder="👤 الاسم الكامل" required style="width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);font-size:14px;color:var(--tx)">';
+      h+='<select name="role" required style="width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);font-size:14px;color:var(--tx)"><option value="">🛡️ اختر الدور</option><option value="head">رئيس قسم / عميد</option><option value="prof">أستاذ</option>'+(isDv?'<option value="dev">مطوّر</option>':'')+'</select>';
+      h+='<button class="go" style="width:100%">إضافة</button></form></div>';
+    }
+    if(filtAdmins.length){
+      filtAdmins.forEach(function(a){
+        var rc=roleColors[a.role]||roleColors.prof;
+        var isME=a.id===MYUID;
+        var btns="";
+        if(!isME&&(isDv||a.role!=="dev"))btns=userMenu(a.id,a.role,a.restricted,a.level);
+        h+='<div style="padding:12px 16px;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:12px">';
+        h+='<div style="width:40px;height:40px;border-radius:50%;background:'+rc[0]+';display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700;flex:none">'+initials(a.name)+'</div>';
+        h+='<div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">';
+        h+='<span style="font-size:14px;font-weight:700;color:var(--tx)">'+esc(a.name||"بدون اسم")+'</span>';
+        h+=roleBadge(a);
+        if(a.restricted)h+=' <span style="color:#ef4444;font-size:11px">🔒</span>';
+        h+='</div>';
+        if(isME)h+='<div style="font-size:12px;color:var(--pr);margin-top:2px">أنت</div>';
+        else if(a.email)h+='<div style="font-size:12px;color:var(--mu);margin-top:2px">'+esc(a.email)+'</div>';
+        h+='</div>'+btns+'</div>';
+      });
+    }else h+='<div style="padding:16px;text-align:center;color:var(--mu);font-size:13px">'+(q?"لا توجد نتائج":"لا يوجد إداريون")+'</div>';
+    h+='</div>';
   }
-  if(admins.length){
-    admins.forEach(function(a){
-      var rc=roleColors[a.role]||roleColors.prof;
-      var isME=a.id===MYUID;
-      var btns="";
-      if(!isME&&(isDv||a.role!=="dev"))btns=userMenu(a.id,a.role,a.restricted,a.level);
-      h+='<div style="padding:12px 16px;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:12px">';
-      h+='<div style="width:40px;height:40px;border-radius:50%;background:'+rc[0]+';display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700;flex:none">'+initials(a.name)+'</div>';
-      h+='<div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">';
-      h+='<span style="font-size:14px;font-weight:700;color:var(--tx)">'+esc(a.name||"بدون اسم")+'</span>';
-      h+=roleBadge(a);
-      if(a.restricted)h+=' <span style="color:#ef4444;font-size:11px">🔒</span>';
-      h+='</div>';
-      if(isME)h+='<div style="font-size:12px;color:var(--pr);margin-top:2px">أنت</div>';
-      else if(a.email)h+='<div style="font-size:12px;color:var(--mu);margin-top:2px">'+esc(a.email)+'</div>';
-      h+='</div>'+btns+'</div>';
-    });
-  }else h+='<div style="padding:16px;text-align:center;color:var(--mu);font-size:13px">لا يوجد إداريون</div>';
-  h+='</div>';
+
   // --- قسم الممثلين ---
-  h+='<div style="background:var(--card);border-radius:14px;overflow:hidden;border:1px solid var(--bd);margin-bottom:10px">';
-  h+='<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--bd)">';
-  h+='<div style="display:flex;align-items:center;gap:8px"><div style="width:28px;height:28px;border-radius:8px;background:#dcfce7;display:flex;align-items:center;justify-content:center;font-size:14px">🎓</div>';
-  h+='<span style="font-size:14px;font-weight:700">ممثلو الكروبات</span>';
-  h+='<span style="background:var(--bg2);font-size:11px;padding:2px 8px;border-radius:10px;color:var(--mu)">'+reps.length+'</span></div>';
-  h+='<button data-togrep="1" style="background:'+(S.addRepOpen?"#ef4444":"#059669")+';color:#fff;border:none;border-radius:8px;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer">'+(S.addRepOpen?"✕ إلغاء":"➕ إضافة")+'</button></div>';
-  if(S.addRepOpen){
-    h+='<div style="padding:14px 16px;border-bottom:1px solid var(--bd);background:var(--bg2)">';
-    h+='<form data-f="addRep" style="display:grid;gap:8px">';
-    h+='<input name="email" type="email" placeholder="📧 البريد الإلكتروني للممثل" required style="width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);font-size:14px;color:var(--tx)">';
-    h+='<input name="name" placeholder="👤 الاسم الكامل" required style="width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);font-size:14px;color:var(--tx)">';
-    h+='<select name="dept" style="width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);font-size:14px;color:var(--tx)"><option value="">🏛️ القسم (اختياري)</option>'+deptGroups("")+'</select>';
-    h+='<select name="stage" required style="width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);font-size:14px;color:var(--tx)"><option value="">📚 المرحلة *</option>'+opts(STAGES,"")+'</select>';
-    h+='<select name="grp" required style="width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);font-size:14px;color:var(--tx)"><option value="">👥 الكروب *</option>'+opts(groups(),"")+'</select>';
-    h+='<button class="go" style="width:100%;background:#059669">إضافة ممثل</button></form></div>';
+  if(tab==="all"||tab==="reps"){
+    var filtReps=reps.filter(matchQ);
+    h+='<div style="background:var(--card);border-radius:14px;overflow:hidden;border:1px solid var(--bd);margin-bottom:10px">';
+    h+='<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--bd)">';
+    h+='<div style="display:flex;align-items:center;gap:8px"><div style="width:28px;height:28px;border-radius:8px;background:#dcfce7;display:flex;align-items:center;justify-content:center;font-size:14px">🎓</div>';
+    h+='<span style="font-size:14px;font-weight:700">ممثلو الكروبات</span>';
+    h+='<span style="background:var(--bg2);font-size:11px;padding:2px 8px;border-radius:10px;color:var(--mu)">'+filtReps.length+'</span></div>';
+    h+='<button data-togrep="1" style="background:'+(S.addRepOpen?"#ef4444":"#059669")+';color:#fff;border:none;border-radius:8px;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer">'+(S.addRepOpen?"✕ إلغاء":"➕ إضافة")+'</button></div>';
+    if(S.addRepOpen){
+      h+='<div style="padding:14px 16px;border-bottom:1px solid var(--bd);background:var(--bg2)">';
+      h+='<form data-f="addRep" style="display:grid;gap:8px">';
+      h+='<input name="email" type="email" placeholder="📧 البريد الإلكتروني للممثل" required style="width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);font-size:14px;color:var(--tx)">';
+      h+='<input name="name" placeholder="👤 الاسم الكامل" required style="width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);font-size:14px;color:var(--tx)">';
+      h+='<select name="dept" style="width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);font-size:14px;color:var(--tx)"><option value="">🏛️ القسم (اختياري)</option>'+deptGroups("")+'</select>';
+      h+='<select name="stage" required style="width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);font-size:14px;color:var(--tx)"><option value="">📚 المرحلة *</option>'+opts(STAGES,"")+'</select>';
+      h+='<select name="grp" required style="width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);font-size:14px;color:var(--tx)"><option value="">👥 الكروب *</option>'+opts(groups(),"")+'</select>';
+      h+='<button class="go" style="width:100%;background:#059669">إضافة ممثل</button></form></div>';
+    }
+    if(filtReps.length){
+      filtReps.forEach(function(a){
+        var rc=roleColors.rep;
+        var info='كروب '+esc(a.grp||"")+(a.stage?' · المرحلة '+esc(a.stage):"")+(a.dept?' · '+esc(a.dept):"");
+        h+='<div style="padding:12px 16px;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:12px">';
+        h+='<div style="width:40px;height:40px;border-radius:50%;background:'+rc[0]+';display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700;flex:none">'+initials(a.name)+'</div>';
+        h+='<div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">';
+        h+='<span style="font-size:14px;font-weight:700;color:var(--tx)">'+esc(a.name||"بدون اسم")+'</span>';
+        h+=roleBadge(a);
+        if(a.restricted)h+=' <span style="color:#ef4444;font-size:11px">🔒</span>';
+        h+='</div>';
+        h+='<div style="font-size:12px;color:var(--mu);margin-top:2px">'+info+'</div>';
+        if(a.email)h+='<div style="font-size:11px;color:var(--mu)">'+esc(a.email)+'</div>';
+        h+='</div>'+userMenu(a.id,a.role,a.restricted)+'</div>';
+      });
+    }else h+='<div style="padding:16px;text-align:center;color:var(--mu);font-size:13px">'+(q?"لا توجد نتائج":"لا يوجد ممثلون")+'</div>';
+    h+='</div>';
   }
-  if(reps.length){
-    reps.forEach(function(a){
-      var rc=roleColors.rep;
-      var info='كروب '+esc(a.grp||"")+(a.stage?' · المرحلة '+esc(a.stage):"")+(a.dept?' · '+esc(a.dept):"");
-      h+='<div style="padding:12px 16px;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:12px">';
-      h+='<div style="width:40px;height:40px;border-radius:50%;background:'+rc[0]+';display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700;flex:none">'+initials(a.name)+'</div>';
-      h+='<div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">';
-      h+='<span style="font-size:14px;font-weight:700;color:var(--tx)">'+esc(a.name||"بدون اسم")+'</span>';
-      h+=roleBadge(a);
-      if(a.restricted)h+=' <span style="color:#ef4444;font-size:11px">🔒</span>';
+
+  // --- قسم الطلاب (تبويب جديد) ---
+  if(tab==="students"){
+    var filtStds=stds.filter(function(s){if(!q)return true;return(s.name||"").toLowerCase().indexOf(q)>=0||(s.email||"").toLowerCase().indexOf(q)>=0});
+    h+='<div style="background:var(--card);border-radius:14px;overflow:hidden;border:1px solid var(--bd);margin-bottom:10px">';
+    h+='<div style="padding:12px 16px;border-bottom:1px solid var(--bd)">';
+    h+='<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><div style="width:28px;height:28px;border-radius:8px;background:#fef3c7;display:flex;align-items:center;justify-content:center;font-size:14px">📊</div>';
+    h+='<span style="font-size:14px;font-weight:700">إحصائيات الطلاب</span></div>';
+    // === اقتراح 4: إحصائيات تفاعلية ===
+    var stColors=["#85B7EB","#5DCAA5","#F0997B","#ED93B1"];
+    h+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">';
+    STAGES.forEach(function(st,i){
+      var cnt=stageStds[st]?stageStds[st].length:0;
+      var pct=stdCount?Math.round(cnt/stdCount*100):0;
+      h+='<div style="background:var(--bg2);border-radius:8px;padding:8px 10px">';
+      h+='<div style="font-size:11px;color:var(--mu)">مرحلة '+st+'</div>';
+      h+='<div style="font-size:18px;font-weight:700;color:var(--tx)">'+cnt+'</div>';
+      h+='<div style="width:100%;height:4px;background:var(--bd);border-radius:2px;margin-top:4px"><div style="width:'+pct+'%;height:100%;background:'+stColors[i]+';border-radius:2px"></div></div>';
       h+='</div>';
-      h+='<div style="font-size:12px;color:var(--mu);margin-top:2px">'+info+'</div>';
-      if(a.email)h+='<div style="font-size:11px;color:var(--mu)">'+esc(a.email)+'</div>';
-      h+='</div>'+userMenu(a.id,a.role,a.restricted)+'</div>';
     });
-  }else h+='<div style="padding:16px;text-align:center;color:var(--mu);font-size:13px">لا يوجد ممثلون</div>';
-  h+='</div>';
+    h+='</div>';
+    h+='<div style="text-align:center;font-size:11px;color:var(--mu);margin-top:6px">توزيع '+stdCount+' طالب حسب المرحلة</div>';
+    h+='</div>';
+    // --- قائمة الطلاب ---
+    if(filtStds.length){
+      filtStds.slice(0,20).forEach(function(s){
+        h+='<div style="padding:10px 16px;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:10px">';
+        h+='<div style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#f59e0b,#d97706);display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700;flex:none">'+initials(s.name)+'</div>';
+        h+='<div style="flex:1;min-width:0">';
+        h+='<div style="font-size:13px;font-weight:700;color:var(--tx)">'+esc(s.name||"بدون اسم")+'</div>';
+        var inf=[];if(s.stage)inf.push(s.stage);if(s.grp)inf.push("كروب "+s.grp);if(s.shift)inf.push(s.shift);if(s.dept)inf.push(s.dept);
+        if(inf.length)h+='<div style="font-size:11px;color:var(--mu);margin-top:1px">'+esc(inf.join(" · "))+'</div>';
+        h+='</div></div>';
+      });
+      if(filtStds.length>20)h+='<div style="padding:10px;text-align:center;font-size:12px;color:var(--mu)">و '+( filtStds.length-20)+' طالب آخر... استخدم قائمة الطلاب للعرض الكامل</div>';
+    }else h+='<div style="padding:16px;text-align:center;color:var(--mu);font-size:13px">'+(q?"لا توجد نتائج":"لا يوجد طلاب")+'</div>';
+    h+='</div>';
+  }
+
+  // === اقتراح 3: سجل نشاطات مفصّل ===
+  if(tab==="all"){
+    var logs=(S.actLog||[]).slice(0,5);
+    if(logs.length){
+      h+='<div style="background:var(--card);border-radius:14px;overflow:hidden;border:1px solid var(--bd);margin-bottom:10px">';
+      h+='<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--bd)">';
+      h+='<div style="display:flex;align-items:center;gap:8px"><div style="width:28px;height:28px;border-radius:8px;background:#ede9fe;display:flex;align-items:center;justify-content:center;font-size:14px">📋</div>';
+      h+='<span style="font-size:14px;font-weight:700">آخر النشاطات</span></div>';
+      h+='<button onclick="go(\'log\')" style="font-size:11px;color:var(--pr);background:none;border:none;cursor:pointer">عرض الكل ←</button></div>';
+      var actIcons={promote_admin:"⬆️",demote_admin:"⬇️",restrict_admin:"🔒",unrestrict_admin:"🔓",set_level:"🏛️",import_schedule:"📥",update_semester:"⚙️",publish_announcement:"📢",delete_announcement:"🗑️",new_complaint:"📮",reply_complaint:"💬",delete_courses:"🗑️",bulk_shift:"🔄"};
+      logs.forEach(function(lg){
+        var ic=actIcons[lg.action]||"📌";
+        h+='<div style="padding:10px 16px;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:10px">';
+        h+='<span style="font-size:16px;flex-shrink:0">'+ic+'</span>';
+        h+='<div style="flex:1;min-width:0">';
+        h+='<div style="font-size:12px;font-weight:700;color:var(--tx)">'+esc(lg.by||"")+'</div>';
+        h+='<div style="font-size:11px;color:var(--mu)">'+esc(lg.detail||lg.action||"")+(lg.ts?' · '+timeAgo(lg.ts):"")+'</div>';
+        h+='</div></div>';
+      });
+      h+='</div>';
+    }
+  }
+
   h+='<div style="display:flex;align-items:center;gap:6px;justify-content:center;padding:4px 0;color:var(--mu);font-size:11px">⚠️ يجب أن يكون المستخدم قد أنشأ حساباً أولاً</div>';
   return h;
 }
@@ -2433,7 +2552,8 @@ $("view").onclick=function(e){var gt=e.target.closest&&e.target.closest("[data-g
   else if(d.grpback){S.openGrp=null;S.importing=false;render();window.scrollTo(0,0)}
   else if(d.imptog){S.importing=!S.importing;render()}
   else if(d.impclose){S.importing=false;render()}
-  else if(d.admtog){S.adminPanel=!S.adminPanel;S.addAdmOpen=false;S.addRepOpen=false;render()}
+  else if(d.admtab){S.admTab=d.admtab;S.admQ="";render()}
+  else if(d.admtog){S.adminPanel=!S.adminPanel;S.addAdmOpen=false;S.addRepOpen=false;S.admTab="all";S.admQ="";render()}
   else if(d.togadm){S.addAdmOpen=!S.addAdmOpen;render()}
   else if(d.togrep){S.addRepOpen=!S.addRepOpen;render()}
   else if(d.admrole){var aid=d.admrole;var cur=(S.allAdmins||[]).filter(function(x){return x.id===aid})[0];if(cur){var roles=REAL==="dev"?["head","prof","dev"]:["head","prof"];var ni=roles.indexOf(cur.role);if(ni<0)ni=0;var nr=roles[(ni+1)%roles.length];var rlbl={head:"رئيس قسم / عميد",prof:"أستاذ",dev:"مطوّر"};if(db)db.collection("admins").doc(aid).update({role:nr}).then(function(){toast("تم تغيير الدور إلى "+rlbl[nr])}).catch(fail)}}
