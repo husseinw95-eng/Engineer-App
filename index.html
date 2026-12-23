@@ -349,7 +349,7 @@ function markAllNotifsSeen(){
 var SEED={courses:[],exams:[],notes:[]};
 try{SEED=JSON.parse($("data").textContent)}catch(e){}
 var APP_VERSION=1,REAL="student",MYNAME="",MYUID="",REPINFO={},UNSUBS=[],PT=null,db=null,auth=null;
-S.reqs=[];S.reps=[];S.allAdmins=[];S.myReq=null;S.pend=null;S.rr=null;S.students=[];S.adminPanel=false;S.addAdmOpen=false;S.addRepOpen=false;S.signupMode=false;S.searchQ="";S.stdQ="";S.admTab="all";S.admQ="";S.actLog=[];S.lectures=[];S.statsTab="overview";S.attendance=[];S.attDate=new Date().toISOString().slice(0,10);S.attMarks={};S.attSaved=false;S.attStage="";S.attGrp="";S.calendar=[];S.assignments=[];S.grades=[];S.chatMsgs=[];S.chatText="";S.chatApproval=null;S.chatReqs=[];S.chatNameInput="";S.complaints=[];S.compTab="form";S.compFilter="all";S._notifFilter="all";S.semesterSettings=null;
+S.reqs=[];S.reps=[];S.allAdmins=[];S.myReq=null;S.pend=null;S.rr=null;S.students=[];S.adminPanel=false;S.addAdmOpen=false;S.addRepOpen=false;S.signupMode=false;S.searchQ="";S.stdQ="";S.admTab="all";S.admQ="";S.actLog=[];S.lectures=[];S.statsTab="overview";S.attendance=[];S.attDate=new Date().toISOString().slice(0,10);S.attMarks={};S.attSaved=false;S.attStage="";S.attGrp="";S.calendar=[];S.assignments=[];S.grades=[];S.chatMsgs=[];S.chatText="";S.chatApproval=null;S.chatReqs=[];S.chatNameInput="";S.complaints=[];S.compTab="form";S.compFilter="all";S._notifFilter="all";S.semesterSettings=null;S._college="";S._allDepts=false;S._levelPrompt=null;
 try{var _st=localStorage.getItem("curTab");var _validTabs=["home","sched","today","exams","lec","cal","assign","grade","chat","students","att","stats","log","dash","complaints","allnotif","about","profile","notes","settings","goals"];if(_st&&_validTabs.indexOf(_st)>=0)S.tab=_st;else{S.tab="home";localStorage.setItem("curTab","home")}}catch(e){}
 function toast(m){var t=document.getElementById("toast");if(!t){t=document.createElement("div");t.id="toast";t.className="toast";document.body.appendChild(t)}t.textContent=m;t.style.display="block";clearTimeout(t._t);t._t=setTimeout(function(){t.style.display="none"},3500)}
 function twoTap(k,fn){if(S.pend===k){S.pend=null;clearTimeout(PT);fn();render();return}S.pend=k;render();clearTimeout(PT);PT=setTimeout(function(){S.pend=null;render()},4000)}
@@ -371,8 +371,8 @@ function userMenu(id,role,restricted,level){
     if(canPromote)h+='<button data-promote="'+esc(id)+'" data-to="'+promTo+'" style="display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;border:none;background:var(--card);cursor:pointer;font-size:13px;color:var(--tx);border-bottom:1px solid var(--bd)">⬆️ ترقية إلى '+esc(rlbl[promTo]||"")+'</button>';
     if(canDemote)h+='<button data-demote="'+esc(id)+'" data-to="'+demTo+'" style="display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;border:none;background:var(--card);cursor:pointer;font-size:13px;color:var(--tx);border-bottom:1px solid var(--bd)">⬇️ تخفيض إلى '+esc(rlbl[demTo]||"")+'</button>';
     if(isDv&&role==="head"){
-      if(level==="dean")h+='<button data-setlevel="'+esc(id)+'" data-lvl="head" style="display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;border:none;background:var(--card);cursor:pointer;font-size:13px;color:var(--tx);border-bottom:1px solid var(--bd)">🏛️ تحويل إلى رئيس قسم</button>';
-      else h+='<button data-setlevel="'+esc(id)+'" data-lvl="dean" style="display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;border:none;background:var(--card);cursor:pointer;font-size:13px;color:var(--tx);border-bottom:1px solid var(--bd)">🎓 تحويل إلى عميد</button>';
+      if(level==="dean")h+='<button data-startlevel="'+esc(id)+'" data-act="head" style="display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;border:none;background:var(--card);cursor:pointer;font-size:13px;color:var(--tx);border-bottom:1px solid var(--bd)">🏛️ تحويل إلى رئيس قسم</button>';
+      else h+='<button data-startlevel="'+esc(id)+'" data-act="dean" style="display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;border:none;background:var(--card);cursor:pointer;font-size:13px;color:var(--tx);border-bottom:1px solid var(--bd)">🎓 تحويل إلى عميد</button>';
     }
     h+='<button data-restrict="'+esc(id)+'" style="display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;border:none;background:var(--card);cursor:pointer;font-size:13px;color:var(--tx);border-bottom:1px solid var(--bd)">'+(restricted?'🔓 إلغاء التقييد':'🔒 تقييد الحساب')+'</button>';
     h+='<button class="dng" data-delusr="'+esc(id)+'" style="display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;border:none;background:var(--card);cursor:pointer;font-size:13px;color:#dc2626">🗑 حذف الحساب</button>';
@@ -383,7 +383,7 @@ function userMenu(id,role,restricted,level){
 function repName(){return"ممثل كروب "+((REPINFO&&REPINFO.grp)||ME.grp||"")}
 function repLabel(){return repName()+(REPINFO&&REPINFO.name?" · "+REPINFO.name:"")}
 function staffView(){return S.view==="dev"||S.view==="prof"||S.view==="head"}
-function setRole(r,restricted,level){S.ready=true;REAL=r;S.view=r;S._restricted=!!restricted;S._adminLevel=level||"";S.role=(r==="student"||r==="rep")?"student":"prof";if(S.role==="student")S.edit=null;render()}
+function setRole(r,restricted,level,college,allDepts){S.ready=true;REAL=r;S.view=r;S._restricted=!!restricted;S._adminLevel=level||"";S._college=college||"";S._allDepts=!!allDepts;S.role=(r==="student"||r==="rep")?"student":"prof";if(S.role==="student")S.edit=null;render()}
 function fail(e){toast("تعذّر الحفظ: "+(e&&e.message&&e.message.indexOf("bytes")>-1?"حجم البيانات كبير جداً، قلّل حجم الملف":"ليست لديك صلاحية أو لا يوجد اتصال."))}
 function loadChunkedFile(col,id,fn){toast("⏳ جاري تحميل الملف...");db.collection(col).doc(id).collection("chunks").get().then(function(snap){var arr=[];snap.forEach(function(d){arr.push(d.data())});arr.sort(function(a,b){return a.i-b.i});var b64=arr.map(function(c){return c.d}).join("");var a=document.createElement("a");a.href=b64;a.download=fn||"ملف.pdf";document.body.appendChild(a);a.click();document.body.removeChild(a);toast("✅ تم التحميل")}).catch(function(e){toast("❌ فشل التحميل: "+(e.message||"خطأ"))})}
 function loadChunkedLecture(id,fn){loadChunkedFile("lectures",id,fn)}
@@ -465,7 +465,7 @@ function setupRole(u,r,x){
       S._prevCompIds=S.complaints.map(function(c){return c.id});
       render()},function(){S.complaints=[]}));
   }
-  setRole(r,x&&x.restricted,x&&x.level);
+  setRole(r,x&&x.restricted,x&&x.level,x&&x.college,x&&x.allDepts);
 }
 var CF=window.FIREBASE_CONFIG;
 if(!window.firebase||!CF||CF.apiKey==="YOUR_API_KEY"){
@@ -679,13 +679,19 @@ function regView(){
   return'<div class="card"><div class="t" style="margin-bottom:8px;text-align:center">'+(ME.stage?"تغيير بياناتي":"تسجيل بياناتك")+'</div>'+photoHtml+'<form class="add" data-f="reg"><input name="studentName" class="full name-input" placeholder="اسمك الكامل" value="'+esc(v.studentName||"")+'" required><select name="fac" class="full" required><option value="">اختر كليتك</option>'+opts(facNames(),fac)+'</select>'+(dp.length?'<select name="dept" class="full" required><option value="">اختر قسمك</option>'+opts(dp,v.dept)+'</select>':'<input type="hidden" name="dept" value="'+esc(fac)+'">')+'<select name="shift" class="full" required><option value="">اختر نوع الدراسة</option>'+opts(SHIFTS,v.shift||"")+'</select><select name="stage" class="full" required><option value="">اختر مرحلتك</option>'+opts(STAGES,v.stage)+'</select><select name="grp" class="full"><option value="">كل شعب المرحلة</option>'+opts(groupsOf(v.stage,v.dept,v.shift||""),v.grp)+'</select><button class="go'+(ME.stage?"":" full")+'">حفظ ودخول</button>'+(ME.stage?'<button type="button" class="go" style="background:var(--mu)" data-regc="1">إلغاء</button>':"")+'</form><div class="hint">سيعرض التطبيق جدول مرحلتك فقط. اختر كروبك (مثل A1) أو شعبتك (A)، أو اتركها فارغة لعرض كل شعب مرحلتك.</div></div>';
 }
 setTimeout(function(){if(!S.ready){S.ready=true;render()}},3000);
-function match(x){var f=S.role==="student"?ME:FL;return(!f.dept||x.dept===f.dept)&&(!f.stage||!x.stage||x.stage===f.stage)&&(!f.grp||!x.grp||x.grp===f.grp||f.grp.charAt(0)===x.grp||x.grp.charAt(0)===f.grp)&&(!f.shift||!x.shift||x.shift===f.shift)}
+function match(x){var f=S.role==="student"?ME:FL;var dm;if(!f.dept&&S._college){var cd=depsOf(S._college);dm=cd.length?cd.indexOf(x.dept)>=0:true}else{dm=(!f.dept||x.dept===f.dept)}return dm&&(!f.stage||!x.stage||x.stage===f.stage)&&(!f.grp||!x.grp||x.grp===f.grp||f.grp.charAt(0)===x.grp||x.grp.charAt(0)===f.grp)&&(!f.shift||!x.shift||x.shift===f.shift)}
 function depts(){var a=[];["courses","exams","notes"].forEach(function(c){S[c].forEach(function(x){if(x.dept&&a.indexOf(x.dept)<0)a.push(x.dept)})});return a}
 function opts(list,sel){return list.map(function(s){return'<option'+(sel===s?" selected":"")+'>'+esc(s)+'</option>'}).join("")}
 function groups(){var a=[];S.courses.forEach(function(x){if(x.grp&&(!FL.dept||x.dept===FL.dept)&&(!FL.stage||x.stage===FL.stage)&&(!FL.shift||!x.shift||x.shift===FL.shift)&&a.indexOf(x.grp)<0)a.push(x.grp)});return a.sort()}
 function filterBar(){
   var ds=depts();
-  return'<div class="fl"><select id="fd"><option value="">كل الأقسام</option>'+deptGroups(FL.dept)+'</select><select id="fsh"><option value="">صباحي + مسائي</option>'+opts(SHIFTS,FL.shift||"")+'</select><select id="fs"><option value="">كل المراحل</option>'+opts(STAGES,FL.stage)+'</select><select id="fg"><option value="">كل الشعب</option>'+opts(groups(),FL.grp)+'</select></div>'+(FL.stage?"":'<div class="hint">اختر مرحلتك وشعبتك من القوائم أعلاه لعرض جدولك فقط.</div>')+'<datalist id="depts">'+ds.map(function(d){return'<option value="'+esc(d)+'">'}).join("")+'</datalist>';
+  var deptHtml;
+  if(S._college){
+    var cd=depsOf(S._college);
+    if(cd.length){deptHtml='<option value="">كل أقسام '+esc(S._college)+'</option>'+opts(cd,FL.dept)}
+    else{deptHtml='<option value="">'+esc(S._college)+'</option>'}
+  }else{deptHtml='<option value="">كل الأقسام</option>'+deptGroups(FL.dept)}
+  return'<div class="fl"><select id="fd">'+deptHtml+'</select><select id="fsh"><option value="">صباحي + مسائي</option>'+opts(SHIFTS,FL.shift||"")+'</select><select id="fs"><option value="">كل المراحل</option>'+opts(STAGES,FL.stage)+'</select><select id="fg"><option value="">كل الشعب</option>'+opts(groups(),FL.grp)+'</select></div>'+(FL.stage?"":'<div class="hint">اختر مرحلتك وشعبتك من القوائم أعلاه لعرض جدولك فقط.</div>')+'<datalist id="depts">'+ds.map(function(d){return'<option value="'+esc(d)+'">'}).join("")+'</datalist>';
 }
 function tg(x){var st=S.role==="student";return(x.grp?'<span class="tg">'+esc(x.grp)+'</span>':"")+(x.shift&&!st?'<span class="tg">'+esc(x.shift)+'</span>':"")+(x.dept&&!st?'<span class="tg">'+esc(x.dept)+'</span>':"")+(x.stage&&!st?'<span class="tg">المرحلة '+esc(x.stage)+'</span>':"")}
 function can(col){if(S._restricted)return false;var v=S.view;return v==="dev"||(v==="prof"&&col!=="courses"&&col!=="students")||v==="head"||(v==="rep"&&(col==="notes"||col==="lectures"||col==="exams"))}
@@ -1250,7 +1256,7 @@ function adminPanel(){
   var reps=allList.filter(function(a){return a.role==="rep"});
   var roleLabels={dev:"🔧 مطوّر",head:"👔 رئيس قسم",prof:"📚 أستاذ",rep:"🎓 ممثل"};
   var roleColors={dev:["linear-gradient(135deg,#7c3aed,#5b21b6)","#ede9fe","#5b21b6"],head:["linear-gradient(135deg,#3b82f6,#1d4ed8)","#dbeafe","#1e40af"],prof:["linear-gradient(135deg,#0891b2,#0e7490)","#cffafe","#0e7490"],rep:["linear-gradient(135deg,#059669,#047857)","#dcfce7","#15803d"]};
-  function roleLabel(a){if(a.role==="head"&&a.level==="dean")return"🎓 عميد";return roleLabels[a.role]||a.role}
+  function roleLabel(a){if(a.role==="head"&&a.level==="dean")return"🎓 عميد"+(a.college?" ("+a.college+")":"");if(a.role==="head"&&a.allDepts&&a.college)return"👔 رئيس قسم ("+a.college+")";return roleLabels[a.role]||a.role}
   function initials(name){if(!name)return"؟";var w=name.split(" ");return w.length>1?(w[0].charAt(0)+"."+w[w.length-1].charAt(0)):w[0].charAt(0)}
   function roleBadge(a){var rc=roleColors[a.role]||roleColors.prof;return'<span style="background:'+rc[1]+';color:'+rc[2]+';font-size:10px;padding:2px 8px;border-radius:6px;font-weight:700;white-space:nowrap">'+roleLabel(a)+'</span>'}
   var stdCount=S.students?S.students.length:0;
@@ -2465,13 +2471,47 @@ function goalsView(){
   });
   return h;
 }
+function levelPromptOverlay(){
+  if(!S._levelPrompt)return"";
+  var p=S._levelPrompt;
+  var h='<div style="position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;display:grid;place-items:center" data-closelvl="1">';
+  h+='<div class="lvl-inner" style="background:var(--card);border-radius:16px;padding:20px;max-width:340px;width:90%;box-shadow:0 12px 32px rgba(0,0,0,.2)">';
+  if(p.action==="dean"){
+    h+='<div style="font-weight:700;margin-bottom:14px;text-align:center;font-size:15px">🎓 تحويل إلى عميد</div>';
+    h+='<div style="font-size:13px;color:var(--mu);margin-bottom:10px;text-align:center">العميد يرى جميع أقسام كليته</div>';
+    h+='<select id="lvlCollege" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--bd);font-size:14px;margin-bottom:14px;background:var(--bg);color:var(--tx)">';
+    h+='<option value="">— اختر الكلية —</option>';
+    facNames().forEach(function(f){h+='<option value="'+esc(f)+'">'+esc(f)+'</option>'});
+    h+='</select>';
+    h+='<button data-confirmlvl="1" class="go" style="width:100%;margin-bottom:8px">تأكيد التحويل</button>';
+  }else if(p.action==="head"){
+    h+='<div style="font-weight:700;margin-bottom:14px;text-align:center;font-size:15px">🏛️ تحويل إلى رئيس قسم</div>';
+    if(!p.scope){
+      h+='<div style="font-size:13px;color:var(--mu);margin-bottom:12px;text-align:center">اختر نطاق الصلاحية</div>';
+      h+='<button data-lvlscope="all" class="go" style="width:100%;margin-bottom:8px">📋 يرى كل أقسام كليته</button>';
+      h+='<button data-lvlscope="own" class="go" style="width:100%;background:var(--mu);margin-bottom:8px">📌 يرى قسمه فقط</button>';
+    }else if(p.scope==="all"){
+      h+='<div style="font-size:13px;color:var(--mu);margin-bottom:10px;text-align:center">يرى كل أقسام الكلية المختارة</div>';
+      h+='<select id="lvlCollege" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--bd);font-size:14px;margin-bottom:14px;background:var(--bg);color:var(--tx)">';
+      h+='<option value="">— اختر الكلية —</option>';
+      facNames().forEach(function(f){h+='<option value="'+esc(f)+'">'+esc(f)+'</option>'});
+      h+='</select>';
+      h+='<button data-confirmlvl="1" class="go" style="width:100%;margin-bottom:8px">تأكيد التحويل</button>';
+    }else{
+      h+='<button data-confirmlvl="1" class="go" style="width:100%;margin-bottom:8px">تأكيد — يرى قسمه فقط</button>';
+    }
+  }
+  h+='<button data-closelvl="1" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--mu);cursor:pointer;font-size:14px">إلغاء</button>';
+  h+='</div></div>';
+  return h;
+}
 function render(){
   if(!S.ready){$("view").innerHTML='<div class="empty">جارٍ التحميل…</div>';return}
   hdr();
   if(S.role==="student"&&(!ME.stage||S.regOpen)){$("view").innerHTML=loginCard()+previewBar()+regView();return}
   var edAlert=S.role==="prof"?'<div class="alert" style="background:var(--pr2);color:var(--pr)">وضع التحرير: '+(S.view==="dev"?"يمكنك تعديل الجدول والامتحانات والتبليغات":"يمكنك إضافة الامتحانات والتبليغات وتعديلها وحذفها (الجدول للعرض فقط)")+'</div>':"";
   var h=loginCard();
-  if(S.view==="head")edAlert='<div class="alert" style="background:var(--pr2);color:var(--pr)">'+(S._adminLevel==="dean"?"العميد":"رئيس القسم")+': يمكنك تعديل الامتحانات والتبليغات وقوائم الطلاب.</div>';
+  if(S.view==="head")edAlert='<div class="alert" style="background:var(--pr2);color:var(--pr)">'+(S._adminLevel==="dean"?"العميد"+(S._college?" — "+S._college:""):"رئيس القسم"+(S._allDepts&&S._college?" — كل أقسام "+S._college:""))+': يمكنك تعديل الامتحانات والتبليغات وقوائم الطلاب.</div>';
   if(S.view==="rep")edAlert='<div class="alert" style="background:var(--pr2);color:var(--pr)">ممثل كروب: يمكنك نشر تبليغات لكروبك وإضافة امتحانات وتحميل جدول الامتحانات.</div>';
   if(S._restricted)edAlert='<div class="alert" style="background:#fef2f2;color:#dc2626">🔒 حسابك مقيّد حالياً — يمكنك المشاهدة فقط بدون تعديل.</div>';
   if(S.tab==="home")h+=previewBar()+edAlert+(S.role==="student"?welcomeCard()+installCard()+notifCard():"")+examCountdown()+announcementCard()+searchBar()+homeTiles()+adminPanel();
@@ -2491,6 +2531,7 @@ function render(){
   }else{
     $("view").innerHTML=h;
   }
+  var lvlOv=levelPromptOverlay();var lvlEl=document.getElementById("lvlPromptWrap");if(!lvlEl){lvlEl=document.createElement("div");lvlEl.id="lvlPromptWrap";$("view").appendChild(lvlEl)}lvlEl.innerHTML=lvlOv;
   var sf=document.getElementById("stdSearch");if(sf&&S.stdQ){sf.value=S.stdQ;sf.focus();sf.setSelectionRange(S.stdQ.length,S.stdQ.length)}
   var gs=document.getElementById("globalSearch");if(gs&&S.searchQ){gs.value=S.searchQ;gs.focus();gs.setSelectionRange(S.searchQ.length,S.searchQ.length)}
   var ci=$("chatInput");if(ci){ci.onkeydown=function(ev){if(ev.key==="Enter"){ev.preventDefault();sendChatMsg()}};ci.oninput=function(){S.chatText=this.value}}
@@ -2562,7 +2603,29 @@ $("view").onclick=function(e){var gt=e.target.closest&&e.target.closest("[data-g
   else if(d.promote){var pid=d.promote,pto=e.target.dataset.to;if(REAL!=="dev"&&REAL!=="head")return;var rlbl2={head:"رئيس قسم / عميد",prof:"أستاذ",rep:"ممثل كروب"};S._openMenu=null;if(db)db.collection("admins").doc(pid).update({role:pto}).then(function(){toast("✅ تمت الترقية إلى "+rlbl2[pto]);logActivity("promote_admin","ترقية إلى "+rlbl2[pto])}).catch(fail)}
   else if(d.demote){var did=d.demote,dto=e.target.dataset.to;if(REAL!=="dev"&&REAL!=="head")return;var rlbl3={head:"رئيس قسم / عميد",prof:"أستاذ",rep:"ممثل كروب"};S._openMenu=null;if(db)db.collection("admins").doc(did).update({role:dto}).then(function(){toast("✅ تم التخفيض إلى "+rlbl3[dto]);logActivity("demote_admin","تخفيض إلى "+rlbl3[dto])}).catch(fail)}
   else if(d.restrict){var rid=d.restrict;if(REAL!=="dev"&&REAL!=="head")return;var cur2=(S.allAdmins||[]).filter(function(x){return x.id===rid})[0];var wasR=cur2&&cur2.restricted;S._openMenu=null;if(db)db.collection("admins").doc(rid).update({restricted:!wasR}).then(function(){toast(wasR?"🔓 تم إلغاء التقييد":"🔒 تم تقييد الحساب");logActivity(wasR?"unrestrict_admin":"restrict_admin",cur2?cur2.name:"")}).catch(fail)}
-  else if(d.setlevel){if(REAL!=="dev")return;var slid=d.setlevel,slvl=e.target.dataset.lvl;S._openMenu=null;if(db)db.collection("admins").doc(slid).update({level:slvl}).then(function(){var ll=slvl==="dean"?"عميد":"رئيس قسم";toast("✅ تم التحويل إلى "+ll);logActivity("set_level","تحويل إلى "+ll)}).catch(fail)}
+  else if(d.startlevel){if(REAL!=="dev")return;var slid2=d.startlevel,slact=e.target.dataset.act;S._openMenu=null;S._levelPrompt={id:slid2,action:slact,scope:null};render()}
+  else if(d.lvlscope){if(!S._levelPrompt)return;S._levelPrompt.scope=d.lvlscope;render()}
+  else if(d.confirmlvl!==undefined){
+    if(REAL!=="dev"||!S._levelPrompt)return;
+    var lp=S._levelPrompt,upd={};
+    if(lp.action==="dean"){
+      var selCol=$("lvlCollege");if(!selCol||!selCol.value){toast("اختر الكلية أولاً");return}
+      upd={level:"dean",college:selCol.value,allDepts:true};
+    }else if(lp.action==="head"){
+      if(lp.scope==="all"){
+        var selCol2=$("lvlCollege");if(!selCol2||!selCol2.value){toast("اختر الكلية أولاً");return}
+        upd={level:"head",college:selCol2.value,allDepts:true};
+      }else{
+        upd={level:"head",college:"",allDepts:false};
+      }
+    }
+    S._levelPrompt=null;
+    if(db)db.collection("admins").doc(lp.id).update(upd).then(function(){
+      var ll=upd.level==="dean"?"عميد":(upd.allDepts?"رئيس قسم (كل الأقسام)":"رئيس قسم");
+      toast("✅ تم التحويل إلى "+ll);logActivity("set_level","تحويل إلى "+ll+(upd.college?" - "+upd.college:""))
+    }).catch(fail);render()
+  }
+  else if(d.closelvl!==undefined){var cli=e.target.closest&&e.target.closest(".lvl-inner");if(cli&&!e.target.matches("[data-closelvl]"))return;S._levelPrompt=null;render()}
   else if(d.delusr){S._openMenu=null;twoTap("adm"+d.delusr,function(){del("adm",d.delusr)})}
   else if(d.submitcomp){
     var ct=$("compType"),cto=$("compTo"),cs=$("compSubj"),cd=$("compDetails"),ca=$("compAnon");
