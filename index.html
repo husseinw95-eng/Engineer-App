@@ -367,12 +367,14 @@ function userMenu(id,role,restricted,level){
   var h='<div class="usr-menu">';
   h+='<button data-usrmenu="'+esc(id)+'" style="width:32px;height:32px;border-radius:8px;border:1px solid var(--bd);background:var(--card);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--tx);font-size:18px">⋮</button>';
   if(isOpen){
-    h+='<div class="usr-dd-backdrop" data-closemenu="1"></div><div class="usr-dd" style="border-radius:12px;overflow:hidden;border:1px solid var(--bd);box-shadow:0 8px 24px rgba(0,0,0,.12)">';
+    h+='<div class="usr-dd-backdrop" data-closemenu="1"></div><div class="usr-dd" style="border-radius:12px;border:1px solid var(--bd);box-shadow:0 8px 24px rgba(0,0,0,.12)">';
     if(canPromote)h+='<button data-promote="'+esc(id)+'" data-to="'+promTo+'" style="display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;border:none;background:var(--card);cursor:pointer;font-size:13px;color:var(--tx);border-bottom:1px solid var(--bd)">⬆️ ترقية إلى '+esc(rlbl[promTo]||"")+'</button>';
     if(canDemote)h+='<button data-demote="'+esc(id)+'" data-to="'+demTo+'" style="display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;border:none;background:var(--card);cursor:pointer;font-size:13px;color:var(--tx);border-bottom:1px solid var(--bd)">⬇️ تخفيض إلى '+esc(rlbl[demTo]||"")+'</button>';
     if(isDv&&role==="head"){
-      if(level==="dean")h+='<button data-startlevel="'+esc(id)+'" data-act="head" style="display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;border:none;background:var(--card);cursor:pointer;font-size:13px;color:var(--tx);border-bottom:1px solid var(--bd)">🏛️ تحويل إلى رئيس قسم</button>';
-      else h+='<button data-startlevel="'+esc(id)+'" data-act="dean" style="display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;border:none;background:var(--card);cursor:pointer;font-size:13px;color:var(--tx);border-bottom:1px solid var(--bd)">🎓 تحويل إلى عميد</button>';
+      if(level==="dean"){h+='<button data-startlevel="'+esc(id)+'" data-act="head" style="display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;border:none;background:var(--card);cursor:pointer;font-size:13px;color:var(--tx);border-bottom:1px solid var(--bd)">🏛️ تحويل إلى رئيس قسم</button>';
+      h+='<button data-startlevel="'+esc(id)+'" data-act="deanscope" style="display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;border:none;background:var(--card);cursor:pointer;font-size:13px;color:var(--tx);border-bottom:1px solid var(--bd)">⚙️ تغيير كلية العميد</button>';}
+      else{h+='<button data-startlevel="'+esc(id)+'" data-act="dean" style="display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;border:none;background:var(--card);cursor:pointer;font-size:13px;color:var(--tx);border-bottom:1px solid var(--bd)">🎓 تحويل إلى عميد</button>';
+      h+='<button data-startlevel="'+esc(id)+'" data-act="headscope" style="display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;border:none;background:var(--card);cursor:pointer;font-size:13px;color:var(--tx);border-bottom:1px solid var(--bd)">⚙️ تخصيص نطاق الصلاحية</button>';}
     }
     h+='<button data-restrict="'+esc(id)+'" style="display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;border:none;background:var(--card);cursor:pointer;font-size:13px;color:var(--tx);border-bottom:1px solid var(--bd)">'+(restricted?'🔓 إلغاء التقييد':'🔒 تقييد الحساب')+'</button>';
     h+='<button class="dng" data-delusr="'+esc(id)+'" style="display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;border:none;background:var(--card);cursor:pointer;font-size:13px;color:#dc2626">🗑 حذف الحساب</button>';
@@ -1310,7 +1312,7 @@ function adminPanel(){
   }
 
   // === اقتراح 1: تبويبات ===
-  var tabs=[{k:"all",t:"الكل",n:allList.length+stdCount},{k:"admins",t:"إداريون",n:admins.length},{k:"reps",t:"ممثلون",n:reps.length},{k:"students",t:"طلاب",n:stdCount}];
+  var tabs=[{k:"all",t:"الكل",n:allList.length},{k:"admins",t:"إداريون",n:admins.length},{k:"reps",t:"ممثلون",n:reps.length},{k:"students",t:"طلاب",n:stdCount}];
   h+='<div style="display:flex;gap:4px;margin-bottom:10px">';
   tabs.forEach(function(tb){
     var act=tab===tb.k;
@@ -1332,7 +1334,7 @@ function adminPanel(){
   // --- قسم الإداريين ---
   if(tab==="all"||tab==="admins"){
     var filtAdmins=admins.filter(matchQ);
-    h+='<div style="background:var(--card);border-radius:14px;overflow:hidden;border:1px solid var(--bd);margin-bottom:10px">';
+    h+='<div style="background:var(--card);border-radius:14px;border:1px solid var(--bd);margin-bottom:10px">';
     h+='<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--bd)">';
     h+='<div style="display:flex;align-items:center;gap:8px"><div style="width:28px;height:28px;border-radius:8px;background:#dbeafe;display:flex;align-items:center;justify-content:center;font-size:14px">👔</div>';
     h+='<span style="font-size:14px;font-weight:700">الإداريون والأساتذة</span>';
@@ -1370,7 +1372,7 @@ function adminPanel(){
   // --- قسم الممثلين ---
   if(tab==="all"||tab==="reps"){
     var filtReps=reps.filter(matchQ);
-    h+='<div style="background:var(--card);border-radius:14px;overflow:hidden;border:1px solid var(--bd);margin-bottom:10px">';
+    h+='<div style="background:var(--card);border-radius:14px;border:1px solid var(--bd);margin-bottom:10px">';
     h+='<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--bd)">';
     h+='<div style="display:flex;align-items:center;gap:8px"><div style="width:28px;height:28px;border-radius:8px;background:#dcfce7;display:flex;align-items:center;justify-content:center;font-size:14px">🎓</div>';
     h+='<span style="font-size:14px;font-weight:700">ممثلو الكروبات</span>';
@@ -2484,6 +2486,30 @@ function levelPromptOverlay(){
     facNames().forEach(function(f){h+='<option value="'+esc(f)+'">'+esc(f)+'</option>'});
     h+='</select>';
     h+='<button data-confirmlvl="1" class="go" style="width:100%;margin-bottom:8px">تأكيد التحويل</button>';
+  }else if(p.action==="deanscope"){
+    h+='<div style="font-weight:700;margin-bottom:14px;text-align:center;font-size:15px">⚙️ تغيير كلية العميد</div>';
+    h+='<div style="font-size:13px;color:var(--mu);margin-bottom:10px;text-align:center">اختر الكلية الجديدة</div>';
+    h+='<select id="lvlCollege" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--bd);font-size:14px;margin-bottom:14px;background:var(--bg);color:var(--tx)">';
+    h+='<option value="">— اختر الكلية —</option>';
+    facNames().forEach(function(f){h+='<option value="'+esc(f)+'">'+esc(f)+'</option>'});
+    h+='</select>';
+    h+='<button data-confirmlvl="1" class="go" style="width:100%;margin-bottom:8px">تأكيد</button>';
+  }else if(p.action==="headscope"){
+    h+='<div style="font-weight:700;margin-bottom:14px;text-align:center;font-size:15px">⚙️ تخصيص نطاق الصلاحية</div>';
+    if(!p.scope){
+      h+='<div style="font-size:13px;color:var(--mu);margin-bottom:12px;text-align:center">اختر نطاق رئيس القسم</div>';
+      h+='<button data-lvlscope="all" class="go" style="width:100%;margin-bottom:8px">📋 يرى كل أقسام كليته</button>';
+      h+='<button data-lvlscope="own" class="go" style="width:100%;background:var(--mu);margin-bottom:8px">📌 يرى قسمه فقط</button>';
+    }else if(p.scope==="all"){
+      h+='<div style="font-size:13px;color:var(--mu);margin-bottom:10px;text-align:center">يرى كل أقسام الكلية المختارة</div>';
+      h+='<select id="lvlCollege" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--bd);font-size:14px;margin-bottom:14px;background:var(--bg);color:var(--tx)">';
+      h+='<option value="">— اختر الكلية —</option>';
+      facNames().forEach(function(f){h+='<option value="'+esc(f)+'">'+esc(f)+'</option>'});
+      h+='</select>';
+      h+='<button data-confirmlvl="1" class="go" style="width:100%;margin-bottom:8px">تأكيد</button>';
+    }else{
+      h+='<button data-confirmlvl="1" class="go" style="width:100%;margin-bottom:8px">تأكيد — يرى قسمه فقط</button>';
+    }
   }else if(p.action==="head"){
     h+='<div style="font-weight:700;margin-bottom:14px;text-align:center;font-size:15px">🏛️ تحويل إلى رئيس قسم</div>';
     if(!p.scope){
@@ -2611,6 +2637,16 @@ $("view").onclick=function(e){var gt=e.target.closest&&e.target.closest("[data-g
     if(lp.action==="dean"){
       var selCol=$("lvlCollege");if(!selCol||!selCol.value){toast("اختر الكلية أولاً");return}
       upd={level:"dean",college:selCol.value,allDepts:true};
+    }else if(lp.action==="deanscope"){
+      var selCol3=$("lvlCollege");if(!selCol3||!selCol3.value){toast("اختر الكلية أولاً");return}
+      upd={college:selCol3.value};
+    }else if(lp.action==="headscope"){
+      if(lp.scope==="all"){
+        var selCol4=$("lvlCollege");if(!selCol4||!selCol4.value){toast("اختر الكلية أولاً");return}
+        upd={college:selCol4.value,allDepts:true};
+      }else{
+        upd={college:"",allDepts:false};
+      }
     }else if(lp.action==="head"){
       if(lp.scope==="all"){
         var selCol2=$("lvlCollege");if(!selCol2||!selCol2.value){toast("اختر الكلية أولاً");return}
