@@ -928,13 +928,13 @@ function parseExamFile(file){
   function extractDateFromCell(v){if(typeof v==="number"&&v>40000&&v<60000){var d2=new Date((v-25569)*864e5);if(!isNaN(d2))return d2.toISOString().slice(0,10)}if(v instanceof Date){return v.toISOString().slice(0,10)}var s=String(v||"");var m=s.match(/(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);if(m)return m[1]+"-"+(m[2].length<2?"0":"")+m[2]+"-"+(m[3].length<2?"0":"")+m[3];m=s.match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);if(m)return m[3]+"-"+(m[2].length<2?"0":"")+m[2]+"-"+(m[1].length<2?"0":"")+m[1];return""}
   function parseExamCell(cellVal){
     var s=String(cellVal||"").trim();if(!s||s.length<3)return null;
-    var room="",kind="";
-    var rm=s.match(/\(([^)]+)\)/g);if(rm){rm.forEach(function(m){var inner=m.slice(1,-1).trim();if(/[A-Z0-9]/i.test(inner)&&inner.length>1){if(room)room+=", ";room+=inner}else if(/قاع/.test(inner)){kind="قاعة"}});s=s.replace(/\([^)]*\)/g,"").trim()}
+    var room="",kind="",time="";
+    var rm=s.match(/\(([^)]+)\)/g);if(rm){rm.forEach(function(m){var inner=m.slice(1,-1).trim();if(/^\d{1,2}:\d{2}$/.test(inner)){time=inner}else if(/[A-Z0-9]/i.test(inner)&&inner.length>1){if(room)room+=", ";room+=inner}else if(/قاع/.test(inner)){kind="قاعة"}});s=s.replace(/\([^)]*\)/g,"").trim()}
     if(s.indexOf("مختبر")>=0){kind="مختبر";s=s.replace(/[\s]*[-–ـ]?\s*مختبر/g,"").trim()}
     else if(/قاع[ةه]/.test(s)){kind="قاعة";s=s.replace(/[\s]*[-–ـ]?\s*\(?قاع[ةه]\s*\)?/g,"").trim()}
     s=s.replace(/[-–ـ]\s*$/,"").replace(/^\s*[-–ـ]\s*/,"").trim();
     if(!s)return null;
-    return{course:s,room:room,kind:kind};
+    return{course:s,room:room,kind:kind,time:time};
   }
   function detectStage(hdr){
     var stMap={"الأولى":"الأولى","الاولى":"الأولى","الثانية":"الثانية","الثالثة":"الثالثة","الرابعة":"الرابعة"};
@@ -985,7 +985,7 @@ function parseExamFile(file){
               if(!cellVal||cellVal.length<3)return;
               var parsed=parseExamCell(cellVal);
               if(!parsed||!parsed.course)return;
-              rows.push({course:parsed.course,date:dateVal,time:"",room:parsed.room,kind:parsed.kind,stage:sc.stage});
+              rows.push({course:parsed.course,date:dateVal,time:parsed.time||"",room:parsed.room,kind:parsed.kind,stage:sc.stage});
             });
           }
         }else{
