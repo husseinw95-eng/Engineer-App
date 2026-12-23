@@ -1335,7 +1335,7 @@ function adminPanel(){
 
   // --- قسم الإداريين ---
   if(tab==="all"||tab==="admins"){
-    var filtAdmins=admins.filter(matchQ);
+    var filtAdmins=admins.filter(function(a){if(!matchQ(a))return false;if(a.role==="dev")return false;if(REAL==="dev")return true;if(S._adminLevel==="dean"){return a.level!=="dean"||a.id===MYUID}return(a.role==="prof"||a.id===MYUID)});
     h+='<div style="background:var(--card);border-radius:14px;border:1px solid var(--bd);margin-bottom:10px">';
     h+='<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--bd)">';
     h+='<div style="display:flex;align-items:center;gap:8px"><div style="width:28px;height:28px;border-radius:8px;background:#dbeafe;display:flex;align-items:center;justify-content:center;font-size:14px">👔</div>';
