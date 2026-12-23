@@ -349,7 +349,7 @@ function markAllNotifsSeen(){
 var SEED={courses:[],exams:[],notes:[]};
 try{SEED=JSON.parse($("data").textContent)}catch(e){}
 var APP_VERSION=1,REAL="student",MYNAME="",MYUID="",REPINFO={},UNSUBS=[],PT=null,db=null,auth=null;
-S.reqs=[];S.reps=[];S.allAdmins=[];S.myReq=null;S.pend=null;S.rr=null;S.students=[];S.adminPanel=false;S.addAdmOpen=false;S.addRepOpen=false;S.signupMode=false;S.searchQ="";S.stdQ="";S.admTab="all";S.admQ="";S.actLog=[];S.lectures=[];S.statsTab="overview";S.attendance=[];S.attDate=new Date().toISOString().slice(0,10);S.attMarks={};S.attSaved=false;S.attStage="";S.attGrp="";S.calendar=[];S.assignments=[];S.grades=[];S.chatMsgs=[];S.chatText="";S.chatApproval=null;S.chatReqs=[];S.chatNameInput="";S.complaints=[];S.compTab="form";S.compFilter="all";S._notifFilter="all";S.semesterSettings=null;S._college="";S._allDepts=false;S._ownDept="";S._levelPrompt=null;
+S.reqs=[];S.reps=[];S.allAdmins=[];S.myReq=null;S.pend=null;S.rr=null;S.students=[];S.adminPanel=false;S.addAdmOpen=false;S.addRepOpen=false;S.signupMode=false;S.searchQ="";S.stdQ="";S.admTab="all";S.admQ="";S.actLog=[];S.lectures=[];S.statsTab="overview";S.attendance=[];S.attDate=new Date().toISOString().slice(0,10);S.attMarks={};S.attSaved=false;S.attStage="";S.attGrp="";S.calendar=[];S.assignments=[];S.grades=[];S.chatMsgs=[];S.chatText="";S.chatApproval=null;S.chatReqs=[];S.chatNameInput="";S.complaints=[];S.compTab="form";S.compFilter="all";S._notifFilter="all";S.semesterSettings=null;S._college="";S._allDepts=false;S._ownDept="";S._levelPrompt=null;S._repExpand=null;S._repEdit=null;
 try{var _st=localStorage.getItem("curTab");var _validTabs=["home","sched","today","exams","lec","cal","assign","grade","chat","students","att","stats","log","dash","complaints","allnotif","about","profile","notes","settings","goals"];if(_st&&_validTabs.indexOf(_st)>=0)S.tab=_st;else{S.tab="home";localStorage.setItem("curTab","home")}}catch(e){}
 function toast(m){var t=document.getElementById("toast");if(!t){t=document.createElement("div");t.id="toast";t.className="toast";document.body.appendChild(t)}t.textContent=m;t.style.display="block";clearTimeout(t._t);t._t=setTimeout(function(){t.style.display="none"},3500)}
 function twoTap(k,fn){if(S.pend===k){S.pend=null;clearTimeout(PT);fn();render();return}S.pend=k;render();clearTimeout(PT);PT=setTimeout(function(){S.pend=null;render()},4000)}
@@ -1373,7 +1373,7 @@ function adminPanel(){
 
   // --- قسم الممثلين ---
   if(tab==="all"||tab==="reps"){
-    var filtReps=reps.filter(matchQ);
+    var filtReps=reps.filter(function(a){if(!matchQ(a))return false;if(REAL==="dev")return true;if(S._adminLevel==="dean"){var cd=depsOf(S._college);return!cd.length||cd.indexOf(a.dept)>=0}if(S._ownDept)return a.dept===S._ownDept;if(S._college){var cd2=depsOf(S._college);return!cd2.length||cd2.indexOf(a.dept)>=0}return true});
     h+='<div style="background:var(--card);border-radius:14px;border:1px solid var(--bd);margin-bottom:10px">';
     h+='<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--bd)">';
     h+='<div style="display:flex;align-items:center;gap:8px"><div style="width:28px;height:28px;border-radius:8px;background:#dcfce7;display:flex;align-items:center;justify-content:center;font-size:14px">🎓</div>';
@@ -1390,11 +1390,14 @@ function adminPanel(){
       h+='<select name="grp" required style="width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);font-size:14px;color:var(--tx)"><option value="">👥 الكروب *</option>'+opts(groups(),"")+'</select>';
       h+='<button class="go" style="width:100%;background:#059669">إضافة ممثل</button></form></div>';
     }
+    var canEditRep=(REAL==="dev"||S._adminLevel==="dean"||(REAL==="head"));
     if(filtReps.length){
       filtReps.forEach(function(a){
         var rc=roleColors.rep;
         var info='كروب '+esc(a.grp||"")+(a.stage?' · المرحلة '+esc(a.stage):"")+(a.dept?' · '+esc(a.dept):"");
-        h+='<div style="padding:12px 16px;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:12px">';
+        var isExp=S._repExpand===a.id;
+        h+='<div style="border-bottom:1px solid var(--bd)">';
+        h+='<div data-repexp="'+esc(a.id)+'" style="padding:12px 16px;display:flex;align-items:center;gap:12px;cursor:pointer">';
         h+='<div style="width:40px;height:40px;border-radius:50%;background:'+rc[0]+';display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700;flex:none">'+initials(a.name)+'</div>';
         h+='<div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">';
         h+='<span style="font-size:14px;font-weight:700;color:var(--tx)">'+esc(a.name||"بدون اسم")+'</span>';
@@ -1403,7 +1406,30 @@ function adminPanel(){
         h+='</div>';
         h+='<div style="font-size:12px;color:var(--mu);margin-top:2px">'+info+'</div>';
         if(a.email)h+='<div style="font-size:11px;color:var(--mu)">'+esc(a.email)+'</div>';
-        h+='</div>'+userMenu(a.id,a.role,a.restricted)+'</div>';
+        h+='</div><span style="font-size:12px;color:var(--mu);transition:transform .2s;transform:rotate('+(isExp?"90":"0")+'deg)">◀</span></div>';
+        if(isExp){
+          var isEditing=S._repEdit&&S._repEdit.id===a.id;
+          h+='<div style="padding:8px 16px 14px;background:var(--bg2);border-top:1px solid var(--bd)">';
+          if(isEditing){
+            h+='<div style="display:grid;gap:8px">';
+            h+='<div style="display:flex;align-items:center;gap:8px"><span style="font-size:14px">📱</span><input id="repPhone" type="tel" placeholder="رقم الهاتف" value="'+esc(S._repEdit.phone)+'" style="flex:1;padding:8px 10px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);font-size:13px;color:var(--tx)"></div>';
+            h+='<div style="display:flex;align-items:center;gap:8px"><span style="font-size:14px">📧</span><input id="repContact" type="email" placeholder="إيميل التواصل" value="'+esc(S._repEdit.contactEmail)+'" style="flex:1;padding:8px 10px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);font-size:13px;color:var(--tx)"></div>';
+            h+='<div style="display:flex;align-items:start;gap:8px"><span style="font-size:14px">📝</span><textarea id="repNote" placeholder="ملاحظة (مثلاً: مسؤول توزيع الجداول)" rows="2" style="flex:1;padding:8px 10px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);font-size:13px;color:var(--tx);resize:vertical">'+esc(S._repEdit.note)+'</textarea></div>';
+            h+='<div style="display:flex;gap:8px"><button data-saverep="1" class="go" style="flex:1">💾 حفظ</button><button data-cancelrep="1" style="flex:1;padding:8px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--mu);cursor:pointer;font-size:13px">إلغاء</button></div>';
+            h+='</div>';
+          }else{
+            h+='<div style="display:grid;gap:8px">';
+            h+='<div style="display:flex;align-items:center;gap:8px"><span style="font-size:14px">📱</span><span style="font-size:13px;color:var(--tx)">'+(a.phone?'<a href="tel:'+esc(a.phone)+'" style="color:var(--pr);text-decoration:none">'+esc(a.phone)+'</a>':'<span style="color:var(--mu)">لا يوجد رقم هاتف</span>')+'</span></div>';
+            h+='<div style="display:flex;align-items:center;gap:8px"><span style="font-size:14px">📧</span><span style="font-size:13px;color:var(--tx)">'+(a.contactEmail?'<a href="mailto:'+esc(a.contactEmail)+'" style="color:var(--pr);text-decoration:none">'+esc(a.contactEmail)+'</a>':'<span style="color:var(--mu)">لا يوجد إيميل تواصل</span>')+'</span></div>';
+            h+='<div style="display:flex;align-items:start;gap:8px"><span style="font-size:14px">📝</span><span style="font-size:13px;color:var(--tx)">'+(a.note?esc(a.note):'<span style="color:var(--mu)">لا توجد ملاحظة</span>')+'</span></div>';
+            if(canEditRep){
+              h+='<button data-editrep="'+esc(a.id)+'" style="margin-top:4px;padding:8px;border-radius:10px;border:1px solid var(--pr);background:transparent;color:var(--pr);font-size:13px;font-weight:700;cursor:pointer;width:100%">✏️ تعديل المعلومات</button>';
+            }
+            h+='</div>';
+          }
+          h+='</div>';
+        }
+        h+='</div>';
       });
     }else h+='<div style="padding:16px;text-align:center;color:var(--mu);font-size:13px">'+(q?"لا توجد نتائج":"لا يوجد ممثلون")+'</div>';
     h+='</div>';
@@ -2631,6 +2657,20 @@ $("view").onclick=function(e){var gt=e.target.closest&&e.target.closest("[data-g
   else if(d.grpback){S.openGrp=null;S.importing=false;render();window.scrollTo(0,0)}
   else if(d.imptog){S.importing=!S.importing;render()}
   else if(d.impclose){S.importing=false;render()}
+  else if(d.editrep){
+    var rid3=d.editrep;var ra=(S.allAdmins||[]).concat(S.reps||[]).filter(function(x){return x.id===rid3})[0];
+    var ph=ra&&ra.phone||"",ce=ra&&ra.contactEmail||"",nt=ra&&ra.note||"";
+    S._repEdit={id:rid3,phone:ph,contactEmail:ce,note:nt};S._repExpand=rid3;render();
+    setTimeout(function(){var el=$("repPhone");if(el)el.focus()},100);
+  }
+  else if(d.saverep){
+    var re=S._repEdit;if(!re)return;
+    var ph2=$("repPhone"),ce2=$("repContact"),nt2=$("repNote");
+    var upd2={phone:(ph2?ph2.value:"").trim(),contactEmail:(ce2?ce2.value:"").trim(),note:(nt2?nt2.value:"").trim()};
+    if(db)db.collection("admins").doc(re.id).update(upd2).then(function(){toast("✅ تم حفظ المعلومات");S._repEdit=null;render()}).catch(fail);
+  }
+  else if(d.cancelrep){S._repEdit=null;render()}
+  else if(d.repexp){S._repExpand=S._repExpand===d.repexp?null:d.repexp;S._repEdit=null;render()}
   else if(d.admtab){S.admTab=d.admtab;S.admQ="";render()}
   else if(d.admtog){S.adminPanel=!S.adminPanel;S.addAdmOpen=false;S.addRepOpen=false;S.admTab="all";S.admQ="";render()}
   else if(d.togadm){S.addAdmOpen=!S.addAdmOpen;render()}
