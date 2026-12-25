@@ -263,6 +263,24 @@ document.addEventListener("gesturestart",function(e){e.preventDefault()},{passiv
 var S={role:"student",tab:"home",courses:[],exams:[],notes:[],openSubj:"",loadedCourses:false,loadedExams:false,loadedNotes:false,loadedLec:false};
 var $=function(i){return document.getElementById(i)};
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function validateInput(o,rules){
+  for(var k in rules){
+    var r=rules[k],v=o[k];
+    if(r.required&&(!v||!String(v).trim())){return r.label+" مطلوب"}
+    if(v&&r.maxLen&&String(v).length>r.maxLen){return r.label+" أطول من الحد المسموح ("+r.maxLen+" حرف)"}
+    if(v&&r.type==="email"&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)){return "البريد الإلكتروني غير صحيح"}
+    if(v&&r.type==="number"&&isNaN(Number(v))){return r.label+" يجب أن يكون رقماً"}
+  }
+  return null;
+}
+function sanitizeObj(o){
+  var c={};for(var k in o){
+    var v=o[k];
+    if(typeof v==="string"){v=v.trim();if(v.length>5000)v=v.substring(0,5000)}
+    c[k]=v;
+  }
+  return c;
+}
 function seenGet(c){try{var v=localStorage.getItem("seen_"+c);return v===null?null:JSON.parse(v)}catch(e){return null}}
 function seenSet(c,a){try{localStorage.setItem("seen_"+c,JSON.stringify(a))}catch(e){}}
 function playNotifSound(){try{var a=new(window.AudioContext||window.webkitAudioContext)();function beep(f,s,d){var o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=f;o.type="sine";g.gain.setValueAtTime(0.3,s);g.gain.exponentialRampToValueAtTime(0.01,s+d);o.start(s);o.stop(s+d)}beep(880,a.currentTime,0.15);beep(1100,a.currentTime+0.18,0.15);beep(1320,a.currentTime+0.36,0.2)}catch(e){}}
@@ -512,7 +530,7 @@ if(!window.firebase||!CF||CF.apiKey==="YOUR_API_KEY"){
     var old=document.getElementById("notifBanner");if(old)old.remove();
     var div=document.createElement("div");div.id="notifBanner";
     div.style.cssText="position:fixed;top:0;left:0;right:0;z-index:99999;background:linear-gradient(135deg,#1a5276,#2980b9);color:#fff;padding:16px 20px;box-shadow:0 4px 20px rgba(0,0,0,.3);direction:rtl;text-align:right;animation:slideDown .4s ease;cursor:pointer;border-bottom-left-radius:12px;border-bottom-right-radius:12px";
-    div.innerHTML='<div style="font-weight:700;font-size:15px;margin-bottom:4px">🔔 '+title+'</div><div style="font-size:13px;opacity:.9">'+body+'</div>';
+    div.innerHTML='<div style="font-weight:700;font-size:15px;margin-bottom:4px">🔔 '+esc(title)+'</div><div style="font-size:13px;opacity:.9">'+esc(body)+'</div>';
     div.onclick=function(){div.style.animation="slideUp .3s ease forwards";setTimeout(function(){div.remove()},300)};
     document.body.appendChild(div);
     var style=document.getElementById("notifBannerStyle");
@@ -2342,6 +2360,7 @@ function delChatMsg(id){
 function sendChatMsg(){
   var inp=$("chatInput");if(!inp)return;
   var txt=inp.value.trim();if(!txt)return;
+  if(txt.length>1000){toast("الرسالة طويلة جداً (الحد 1000 حرف)");return}
   if(!db||!MYUID){toast("سجل دخول أولاً");return}
   if(!chatCanWrite()){toast("لا يمكنك الكتابة بدون موافقة الإدارة");return}
   var chatName=(REAL==="dev"||REAL==="head"||REAL==="prof"||REAL==="rep")?MYNAME:(S.chatApproval?S.chatApproval.name:"");
@@ -2782,11 +2801,11 @@ $("view").onclick=function(e){var gt=e.target.closest&&e.target.closest("[data-g
   else if(d.admtog){S.adminPanel=!S.adminPanel;S.addAdmOpen=false;S.addRepOpen=false;S.admTab="all";S.admQ="";render()}
   else if(d.togadm){S.addAdmOpen=!S.addAdmOpen;render()}
   else if(d.togrep){S.addRepOpen=!S.addRepOpen;render()}
-  else if(d.admrole){var aid=d.admrole;var cur=(S.allAdmins||[]).filter(function(x){return x.id===aid})[0];if(cur){var roles=REAL==="dev"?["head","prof","dev"]:["head","prof"];var ni=roles.indexOf(cur.role);if(ni<0)ni=0;var nr=roles[(ni+1)%roles.length];var rlbl={head:"رئيس قسم / عميد",prof:"أستاذ",dev:"مطوّر"};if(db)db.collection("admins").doc(aid).update({role:nr}).then(function(){toast("تم تغيير الدور إلى "+rlbl[nr])}).catch(fail)}}
+  else if(d.admrole){var aid=d.admrole;if(aid===MYUID){toast("لا يمكنك تغيير صلاحيتك بنفسك");return}var cur=(S.allAdmins||[]).filter(function(x){return x.id===aid})[0];if(cur){if(cur.role==="dev"&&REAL!=="dev"){toast("لا يمكنك تعديل صلاحية مطوّر");return}var roles=REAL==="dev"?["head","prof","dev"]:["head","prof"];var ni=roles.indexOf(cur.role);if(ni<0)ni=0;var nr=roles[(ni+1)%roles.length];var rlbl={head:"رئيس قسم / عميد",prof:"أستاذ",dev:"مطوّر"};if(db)db.collection("admins").doc(aid).update({role:nr}).then(function(){toast("تم تغيير الدور إلى "+rlbl[nr])}).catch(fail)}}
   else if(d.usrmenu){S._openMenu=S._openMenu===d.usrmenu?null:d.usrmenu;render()}
   else if(d.closemenu!==undefined){S._openMenu=null;render()}
-  else if(d.promote){var pid=d.promote,pto=e.target.dataset.to;if(REAL!=="dev"&&REAL!=="head")return;var rlbl2={head:"رئيس قسم / عميد",prof:"أستاذ",rep:"ممثل كروب"};S._openMenu=null;if(db)db.collection("admins").doc(pid).update({role:pto}).then(function(){toast("✅ تمت الترقية إلى "+rlbl2[pto]);logActivity("promote_admin","ترقية إلى "+rlbl2[pto])}).catch(fail)}
-  else if(d.demote){var did=d.demote,dto=e.target.dataset.to;if(REAL!=="dev"&&REAL!=="head")return;var rlbl3={head:"رئيس قسم / عميد",prof:"أستاذ",rep:"ممثل كروب"};S._openMenu=null;if(db)db.collection("admins").doc(did).update({role:dto}).then(function(){toast("✅ تم التخفيض إلى "+rlbl3[dto]);logActivity("demote_admin","تخفيض إلى "+rlbl3[dto])}).catch(fail)}
+  else if(d.promote){var pid=d.promote,pto=e.target.dataset.to;if(REAL!=="dev"&&REAL!=="head")return;if(pto==="dev"&&REAL!=="dev"){toast("فقط المطوّر يمكنه منح صلاحية مطوّر");return}var rlbl2={head:"رئيس قسم / عميد",prof:"أستاذ",rep:"ممثل كروب"};S._openMenu=null;if(db)db.collection("admins").doc(pid).update({role:pto}).then(function(){toast("✅ تمت الترقية إلى "+rlbl2[pto]);logActivity("promote_admin","ترقية إلى "+rlbl2[pto])}).catch(fail)}
+  else if(d.demote){var did=d.demote,dto=e.target.dataset.to;if(REAL!=="dev"&&REAL!=="head")return;if(did===MYUID){toast("لا يمكنك تخفيض صلاحيتك بنفسك");return}var rlbl3={head:"رئيس قسم / عميد",prof:"أستاذ",rep:"ممثل كروب"};S._openMenu=null;if(db)db.collection("admins").doc(did).update({role:dto}).then(function(){toast("✅ تم التخفيض إلى "+rlbl3[dto]);logActivity("demote_admin","تخفيض إلى "+rlbl3[dto])}).catch(fail)}
   else if(d.restrict){var rid=d.restrict;if(REAL!=="dev"&&REAL!=="head")return;var cur2=(S.allAdmins||[]).filter(function(x){return x.id===rid})[0];var wasR=cur2&&cur2.restricted;S._openMenu=null;if(db)db.collection("admins").doc(rid).update({restricted:!wasR}).then(function(){toast(wasR?"🔓 تم إلغاء التقييد":"🔒 تم تقييد الحساب");logActivity(wasR?"unrestrict_admin":"restrict_admin",cur2?cur2.name:"")}).catch(fail)}
   else if(d.startlevel){if(REAL!=="dev")return;var slid2=d.startlevel,slact=e.target.dataset.act;S._openMenu=null;S._levelPrompt={id:slid2,action:slact,scope:null};render()}
   else if(d.lvlscope){if(!S._levelPrompt)return;S._levelPrompt.scope=d.lvlscope;render()}
@@ -2828,8 +2847,10 @@ $("view").onclick=function(e){var gt=e.target.closest&&e.target.closest("[data-g
     var ct=$("compType"),cto=$("compTo"),cs=$("compSubj"),cd=$("compDetails"),ca=$("compAnon");
     if(!ct||!cto||!cs||!cd){toast("❌ خطأ في النموذج");return}
     if(!ct.value||!cto.value||!cs.value.trim()||!cd.value.trim()){toast("أكمل جميع الحقول");return}
+    if(cs.value.trim().length>200){toast("عنوان الشكوى طويل جداً (الحد 200 حرف)");return}
+    if(cd.value.trim().length>2000){toast("تفاصيل الشكوى طويلة جداً (الحد 2000 حرف)");return}
     if(!db||!auth||!auth.currentUser){toast("❌ سجل دخول أولاً");return}
-    var compData={type:ct.value,directedTo:cto.value,subject:cs.value.trim(),details:cd.value.trim(),anonymous:!!(ca&&ca.checked),status:"pending",userId:auth.currentUser.uid,userName:ca&&ca.checked?"مجهول":(ME.studentName||MYNAME||auth.currentUser.email||""),ts:Date.now()};
+    var compData={type:ct.value,directedTo:cto.value,subject:cs.value.trim().substring(0,200),details:cd.value.trim().substring(0,2000),anonymous:!!(ca&&ca.checked),status:"pending",userId:auth.currentUser.uid,userName:ca&&ca.checked?"مجهول":(ME.studentName||MYNAME||auth.currentUser.email||""),ts:Date.now()};
     if(ME.dept)compData.dept=ME.dept;
     if(ME.stage)compData.stage=ME.stage;
     if(ME.grp)compData.grp=ME.grp;
@@ -2906,6 +2927,7 @@ if(fm&&(fm.dataset.f==="lectures"||fm.dataset.f==="courses"||fm.dataset.f==="exa
 $("view").onsubmit=function(e){
   e.preventDefault();markFormClean();var f=e.target,col=f.dataset.f,o={};
   Array.prototype.forEach.call(f.elements,function(x){if(x.name)o[x.name]=x.value.trim()});
+  o=sanitizeObj(o);
   if(col==="reg"){if(ME.photoURL)o.photoURL=ME.photoURL;if(S._pendingPhotoBlob&&auth&&auth.currentUser){toast("⏳ جاري رفع الصورة...");var regData=o;uploadPhoto(S._pendingPhotoBlob,auth.currentUser.uid,function(url){if(url)regData.photoURL=url;saveMe(regData);S.reg=null;S.regOpen=false;S._pendingPhotoBlob=null;S._photoPreview=null;render();toast("✅ تم الحفظ")});return}saveMe(o);S.reg=null;S.regOpen=false;S._pendingPhotoBlob=null;S._photoPreview=null;render();return}
   if(col==="login"){if(S.signupMode){auth.createUserWithEmailAndPassword(o.email,o.pass).then(function(){toast("تم إنشاء الحساب بنجاح ✅");S.signupMode=false}).catch(function(e){toast(authMsg(e))});return}auth.signInWithEmailAndPassword(o.email,o.pass).catch(function(e){toast(authMsg(e))});return}
   if(S.edit&&S.edit.col===col){var k=col==="notes"?"from":"by",old=S[col].filter(function(x){return x.id===S.edit.id})[0]||{};if(MYNAME&&!old[k])o[k]=MYNAME;
@@ -2914,7 +2936,10 @@ $("view").onsubmit=function(e){
   if(col==="rep"){var cu=auth&&auth.currentUser;if(!cu)return;if(!o.name||!o.dept||!o.stage||!o.grp||!o.shift){toast("أكمل كل الحقول");return}
     db.collection("repRequests").doc(cu.uid).set({name:o.name,dept:o.dept,stage:o.stage,grp:o.grp,shift:o.shift,email:cu.email||"",status:"pending",ts:Date.now()}).then(function(){S.rr=null;toast("أُرسل طلبك وبانتظار الموافقة")}).catch(fail);return}
   if(col==="addAdmin"){
+    var vaErr=validateInput(o,{email:{required:true,label:"البريد",type:"email",maxLen:100},name:{required:true,label:"الاسم",maxLen:100},role:{required:true,label:"الدور"}});
+    if(vaErr){toast(vaErr);return}
     if(!o.email||!o.name||!o.role){toast("أكمل كل الحقول");return}
+    if(o.role==="dev"&&REAL!=="dev"){toast("فقط المطوّر يمكنه إضافة مطوّر آخر");return}
     if(!db)return;
     toast("⏳ جاري إضافة المستخدم...");
     db.collection("adminInvites").doc(o.email.toLowerCase()).set({
@@ -2926,6 +2951,8 @@ $("view").onsubmit=function(e){
     return;
   }
   if(col==="addRep"){
+    var vaErr2=validateInput(o,{email:{required:true,label:"البريد",type:"email",maxLen:100},name:{required:true,label:"الاسم",maxLen:100},stage:{required:true,label:"المرحلة"},grp:{required:true,label:"الكروب"}});
+    if(vaErr2){toast(vaErr2);return}
     if(!o.email||!o.name||!o.stage||!o.grp){toast("أكمل الحقول المطلوبة (البريد، الاسم، المرحلة، الكروب)");return}
     if(!db)return;
     toast("⏳ جاري إضافة الممثل...");
