@@ -141,13 +141,13 @@ html,body{overflow-x:hidden}
 .wrap{padding-bottom:90px}
 /* Welcome card */
 .welcome{background:var(--pr-grad);color:#fff;border-radius:20px;padding:18px 18px 14px;margin:8px 0 10px;position:relative;overflow:hidden;box-shadow:0 8px 24px rgba(13,33,55,.35)}
-.welcome::after{content:"";position:absolute;top:-30px;left:-30px;width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,.04)}
-.welcome::before{content:"";position:absolute;bottom:-40px;right:-20px;width:160px;height:160px;border-radius:50%;background:rgba(255,255,255,.03)}
+.welcome::after{content:"";position:absolute;top:-30px;left:-30px;width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,.04);pointer-events:none}
+.welcome::before{content:"";position:absolute;bottom:-40px;right:-20px;width:160px;height:160px;border-radius:50%;background:rgba(255,255,255,.03);pointer-events:none}
 .welcome .wt{font-size:17px;font-weight:700;margin-bottom:2px;text-align:start}
 .welcome .ws{font-size:11px;opacity:.65;text-align:start}
 .welcome .wdept{display:inline;font-size:11px;opacity:.55}
 .welcome .wdept span{font-size:11px;opacity:1}
-.welcome .wchg{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:10px;padding:4px 10px;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap;align-self:center;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.welcome .wchg{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:10px;padding:4px 10px;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap;align-self:center;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);position:relative;z-index:2}
 /* Quick info cards */
 .qcards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
 .qcard{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
@@ -2769,6 +2769,8 @@ $("view").onclick=function(e){var gt=e.target.closest&&e.target.closest("[data-g
   var dg=e.target.closest&&e.target.closest("[data-delgrp]");if(dg){e.stopPropagation();var gk=dg.dataset.delgrp;twoTap("delgrp"+gk,function(){if(!db)return;var parts=gk.split("|||");var st=parts[0],gr=parts[1];var ids=S.students.filter(function(s){return s.stage===st&&s.grp===gr}).map(function(s){return s.id});if(!ids.length){toast("الكروب فارغ");return}var batch=db.batch();ids.forEach(function(id){batch.delete(db.collection("students").doc(id))});batch.commit().then(function(){toast("تم حذف كروب "+gr+" ("+ids.length+" طالب)")}).catch(fail)});return}
   var og=e.target.closest&&e.target.closest("[data-opengrp]");if(og){S.openGrp=og.dataset.opengrp;S.importing=false;render();window.scrollTo(0,0);return}
   var ls=e.target.closest&&e.target.closest("[data-lecsubj]");if(ls){S.openSubj=S.openSubj===ls.dataset.lecsubj?"":ls.dataset.lecsubj;render();return}
+  var regBtn=e.target.closest&&e.target.closest("[data-reg]");if(regBtn){S.regOpen=true;S.reg={fac:ME.fac||facOf(ME.dept),dept:ME.dept||"",stage:ME.stage||"",grp:ME.grp||"",shift:ME.shift||"",studentName:ME.studentName||""};render();return}
+  var regcBtn=e.target.closest&&e.target.closest("[data-regc]");if(regcBtn){S.regOpen=false;S.reg=null;render();return}
   var d=e.target.dataset||{};
   if(d.v){S.view=d.v;S.role=(d.v==="student"||d.v==="rep")?"student":"prof";S.edit=null;render()}
   else if(d.d)twoTap(d.d+d.id,function(){del(d.d,d.id)});
@@ -2892,8 +2894,7 @@ $("view").onclick=function(e){var gt=e.target.closest&&e.target.closest("[data-g
   else if(d.delallcourses){var targets=S.courses.filter(match);if(!targets.length){toast("لا توجد محاضرات");return}if(!confirm("حذف "+targets.length+" محاضرة من الجدول؟"))return;toast("⏳ جاري الحذف...");var b=db.batch(),n=0;targets.forEach(function(c){b.delete(db.collection("courses").doc(c.id));n++;if(n%400===0){b.commit();b=db.batch()}});b.commit().then(function(){toast("✅ تم حذف "+targets.length+" محاضرة");logActivity("delete_courses","حذف "+targets.length+" محاضرة من الجدول")}).catch(fail)}
   else if(d.bulkshift){var sv=d.bulkshift;var targets=S.courses.filter(match);if(!targets.length){toast("لا توجد محاضرات للتحديث");return}if(!confirm("تخصيص "+targets.length+" محاضرة كـ "+sv+"؟"))return;var b=db.batch();targets.forEach(function(c){b.update(db.collection("courses").doc(c.id),{shift:sv})});b.commit().then(function(){toast("✅ تم تحديث "+targets.length+" محاضرة إلى "+sv);logActivity("bulk_shift","تخصيص "+targets.length+" محاضرة "+sv)}).catch(fail)}
   else if(d.addc!==undefined){S.addOpen=d.addc==="1";render()}
-  else if(d.reg){S.regOpen=true;S.reg={fac:ME.fac||facOf(ME.dept),dept:ME.dept||"",stage:ME.stage||"",grp:ME.grp||"",shift:ME.shift||"",studentName:ME.studentName||""};render()}
-  else if(d.regc){S.regOpen=false;S.reg=null;render()}
+  /* reg/regc handled above via closest */
   var ab=e.target.closest&&e.target.closest("[data-att]");if(ab){var ap=ab.dataset.att.split(":");S.attMarks[ap[0]]=S.attMarks[ap[0]]===ap[1]?"":ap[1];S.attSaved=false;render();return}
   if(e.target.id==="btnImportSched"){
     var rows=S.impSchedRows;if(!rows||!rows.length){toast("لا توجد بيانات للاستيراد");return}
