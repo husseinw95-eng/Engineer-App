@@ -255,7 +255,23 @@ html,body{overflow-x:hidden}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
-<script>if("serviceWorker"in navigator)addEventListener("load",function(){navigator.serviceWorker.register("firebase-messaging-sw.js")})</script>
+<script>
+if("serviceWorker"in navigator){addEventListener("load",function(){
+  navigator.serviceWorker.register("firebase-messaging-sw.js").then(function(reg){
+    reg.addEventListener("updatefound",function(){
+      var nw=reg.installing;if(!nw)return;
+      nw.addEventListener("statechange",function(){
+        if(nw.state==="installed"&&navigator.serviceWorker.controller){
+          window._swUpdate=reg;
+          if(typeof render==="function")render();
+        }
+      });
+    });
+    setInterval(function(){reg.update()},30*60*1000);
+  });
+  navigator.serviceWorker.addEventListener("controllerchange",function(){window.location.reload()});
+})}
+</script>
 <script src="firebase-config.js"></script>
 <script>
 var DAYS=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
@@ -372,7 +388,7 @@ function markAllNotifsSeen(){
 
 var SEED={courses:[],exams:[],notes:[]};
 try{SEED=JSON.parse($("data").textContent)}catch(e){}
-var APP_VERSION=1,REAL="student",MYNAME="",MYUID="",REPINFO={},UNSUBS=[],PT=null,db=null,auth=null;
+var APP_VERSION=2,REAL="student",MYNAME="",MYUID="",REPINFO={},UNSUBS=[],PT=null,db=null,auth=null;
 S.reqs=[];S.reps=[];S.allAdmins=[];S.myReq=null;S.pend=null;S.rr=null;S.students=[];S.adminPanel=false;S.addAdmOpen=false;S.addRepOpen=false;S.signupMode=false;S.searchQ="";S.stdQ="";S.admTab="all";S.admQ="";S.actLog=[];S.lectures=[];S.statsTab="overview";S.attendance=[];S.attDate=new Date().toISOString().slice(0,10);S.attMarks={};S.attSaved=false;S.attStage="";S.attGrp="";S.calendar=[];S.assignments=[];S.grades=[];S.chatMsgs=[];S.chatText="";S.chatApproval=null;S.chatReqs=[];S.chatNameInput="";S.complaints=[];S.compTab="form";S.compFilter="all";S._notifFilter="all";S.semesterSettings=null;S._college="";S._allDepts=false;S._ownDept="";S._levelPrompt=null;S._repExpand=null;S._repEdit=null;
 try{var _st=localStorage.getItem("curTab");var _validTabs=["home","sched","today","exams","lec","cal","assign","grade","chat","students","att","stats","log","dash","complaints","allnotif","about","profile","notes","settings","goals"];if(_st&&_validTabs.indexOf(_st)>=0)S.tab=_st;else{S.tab="home";localStorage.setItem("curTab","home")}}catch(e){}
 function toast(m){var t=document.getElementById("toast");if(!t){t=document.createElement("div");t.id="toast";t.className="toast";document.body.appendChild(t)}t.textContent=m;t.style.display="block";clearTimeout(t._t);t._t=setTimeout(function(){t.style.display="none"},3500)}
@@ -577,7 +593,9 @@ function acctCard(cu){
   return'<div class="card"><div class="t">'+esc(MYNAME||cu.email||"")+'</div><div class="m">'+esc(cu.email||"")+' · '+lab+'</div><button class="go full" data-lo="1" style="margin-top:10px;background:'+(S.pend==="lo"?"#ef4444":"var(--mu)")+'">'+(S.pend==="lo"?"تأكيد تسجيل الخروج؟":"تسجيل الخروج")+'</button></div>';
 }
 function loginCard(){
-  var u=S.upd?'<div class="alert">🔄 يتوفر إصدار جديد من التطبيق. <a href="'+esc(S.upd.url||"#")+'">تحديث الآن</a></div>':"";
+  var u="";
+  if(window._swUpdate){u='<div class="alert" style="background:#e0f2fe;color:#0369a1;display:flex;align-items:center;justify-content:space-between;gap:8px"><span>🔄 يتوفر تحديث جديد للتطبيق</span><button onclick="if(window._swUpdate&&window._swUpdate.waiting){window._swUpdate.waiting.postMessage({type:\'SKIP_WAITING\'})}" style="background:#0369a1;color:#fff;border:none;border-radius:8px;padding:6px 14px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap">تحديث الآن</button></div>'}
+  else if(S.upd){u='<div class="alert" style="background:#e0f2fe;color:#0369a1;display:flex;align-items:center;justify-content:space-between;gap:8px"><span>🔄 إصدار جديد متوفر</span><a href="'+esc(S.upd.url||location.href)+'" style="background:#0369a1;color:#fff;border-radius:8px;padding:6px 14px;font-size:12px;font-weight:600;text-decoration:none;white-space:nowrap">تحديث</a></div>'}
   var cu=auth&&auth.currentUser;
   if(!S.login)return u;
   if(cu)return u+acctCard(cu);
@@ -1843,7 +1861,7 @@ function aboutView(){
   '<div style="display:grid;gap:12px;text-align:start;margin:16px 0">'+
   '<div class="row" style="gap:12px;align-items:center"><span style="font-size:22px">🏛️</span><div><div class="m" style="font-size:11px">الجامعة</div><div style="font-weight:600">جامعة العين العراقية</div></div></div>'+
   '<div class="row" style="gap:12px;align-items:center"><span style="font-size:22px">👨‍💻</span><div><div class="m" style="font-size:11px">تطوير وبرمجة</div><div style="font-weight:600">المهندس حسين غانم</div></div></div>'+
-  '<div class="row" style="gap:12px;align-items:center"><span style="font-size:22px">📱</span><div><div class="m" style="font-size:11px">الإصدار</div><div style="font-weight:600">1.6</div></div></div>'+
+  '<div class="row" style="gap:12px;align-items:center"><span style="font-size:22px">📱</span><div><div class="m" style="font-size:11px">الإصدار</div><div style="font-weight:600">2.0</div></div></div>'+
   '<div class="row" style="gap:12px;align-items:center"><span style="font-size:22px">📅</span><div><div class="m" style="font-size:11px">آخر تحديث</div><div style="font-weight:600">2025-2026</div></div></div>'+
   '</div>'+
   '<div style="margin:16px 0 8px;padding:12px;background:var(--pr2);border-radius:12px;font-size:13px;color:var(--pr)">'+
