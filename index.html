@@ -11,64 +11,9 @@
 <meta name="apple-mobile-web-app-title" content="جامعتي">
 <title>جامعتي</title>
 <style>
-:root{--bg:#020a18;--card:rgba(10,25,55,0.55);--tx:#dce8fa;--mu:#90b0d4;--pr:#5aadff;--pr2:rgba(30,60,110,0.5);--bd:rgba(80,160,255,0.25);--wa:#fdba74;--wb:rgba(60,40,20,0.5);--ok:#5fd6a0;--pr-light:#6ab5ff;--pr-grad:linear-gradient(135deg,#061430 0%,#0c2a55 50%,#1a4a80 100%);color-scheme:dark;
+:root{--bg:#eef1f6;--card:#fff;--tx:#0d1b2a;--mu:#5a6a7e;--pr:#14365d;--pr2:#dce6f2;--bd:#d4dce8;--wa:#c2410c;--wb:#fff1e6;--ok:#0f7b4f;--pr-light:#2a5a8c;--pr-grad:linear-gradient(135deg,#0d2137 0%,#1a3a5c 50%,#2a5a8c 100%);
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-:root[data-theme="light"]{--bg:#eef1f6;--card:#fff;--tx:#0d1b2a;--mu:#5a6a7e;--pr:#14365d;--pr2:#dce6f2;--bd:#d4dce8;--wa:#c2410c;--wb:#fff1e6;--ok:#0f7b4f;--pr-light:#2a5a8c;--pr-grad:linear-gradient(135deg,#0d2137 0%,#1a3a5c 50%,#2a5a8c 100%);color-scheme:light}
-/* Glassmorphism styles — always active */
-body{background:linear-gradient(170deg,#020810 0%,#061530 25%,#0c2a55 55%,#071a3a 80%,#040e22 100%)!important;background-attachment:fixed!important;color:var(--tx)!important}
-.card{background:rgba(10,25,55,0.55)!important;border:1px solid rgba(80,160,255,0.28)!important;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:0 4px 24px rgba(0,0,0,0.35),0 0 18px rgba(60,140,240,0.08),inset 0 1px 0 rgba(120,180,255,0.1);position:relative;overflow:hidden}
-.card::before{content:"";position:absolute;bottom:0;left:0;right:0;height:60%;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 120'%3E%3Cpath d='M0,70 C80,30 180,95 320,55 C360,42 385,50 400,45 L400,120 L0,120Z' fill='rgba(60,150,255,0.07)'/%3E%3Cpath d='M0,90 C120,55 220,105 400,70 L400,120 L0,120Z' fill='rgba(50,120,220,0.04)'/%3E%3C/svg%3E") no-repeat bottom/100% auto;border-radius:0 0 14px 14px;z-index:0}
-.bnav{background:rgba(6,14,38,0.85)!important;border-top:1px solid rgba(80,160,255,0.22)!important;backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px);box-shadow:0 -4px 20px rgba(0,0,0,0.3)}
-.bnav button.on{color:#5aadff}
-.bnav button.on::before{content:"";position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:0;height:0;background:none;border-radius:0}
-.bnav button.on svg{background:rgba(40,110,220,0.32);border-radius:14px;padding:6px;box-shadow:0 0 20px rgba(60,150,255,0.4),0 0 40px rgba(60,140,240,0.15),inset 0 0 8px rgba(100,180,255,0.12)}
-.welcome{background:linear-gradient(135deg,rgba(8,25,60,0.8) 0%,rgba(12,38,80,0.7) 50%,rgba(18,50,100,0.6) 100%)!important;border:1px solid rgba(80,160,255,0.28)!important;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:0 8px 32px rgba(0,0,0,0.35),0 0 20px rgba(60,140,240,0.08)}
-.welcome::after{content:"";position:absolute;bottom:0;left:0;right:0;height:75%;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 120'%3E%3Cpath d='M0,65 C60,25 160,85 280,45 C340,28 375,40 400,35 L400,120 L0,120Z' fill='rgba(50,140,255,0.1)'/%3E%3Cpath d='M0,85 C100,48 200,100 400,62 L400,120 L0,120Z' fill='rgba(40,110,220,0.06)'/%3E%3C/svg%3E") no-repeat bottom/100% auto;border-radius:0 0 20px 20px;z-index:0}
-.welcome::before{content:"";position:absolute;top:-30px;right:-30px;width:130px;height:130px;border-radius:50%;background:rgba(50,140,255,0.08);pointer-events:none}
-.qcard{background:rgba(10,25,55,0.55)!important;border:1px solid rgba(80,160,255,0.28)!important;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 4px 16px rgba(0,0,0,0.25),0 0 12px rgba(60,140,240,0.06)}
-header{backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
-.logo{background:#fff!important;border-radius:12px!important;padding:4px!important;border:none!important;box-shadow:0 2px 16px rgba(0,0,0,0.25),0 0 12px rgba(60,140,240,0.1)}
-.brand{gap:12px!important}
-.brand::after{content:"";display:block;width:1.5px;height:36px;background:rgba(100,180,255,0.3);flex-shrink:0}
-.bell{background:rgba(10,25,55,0.6)!important;border:1px solid rgba(80,160,255,0.3)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 0 16px rgba(60,150,255,0.22),inset 0 0 6px rgba(100,180,255,0.08)}
-.chip{background:rgba(10,25,55,0.55)!important;border-color:rgba(80,160,255,0.25)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
-.lec{background:rgba(10,25,55,0.5)!important;border-color:rgba(80,160,255,0.25)!important;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 4px 16px rgba(0,0,0,0.2),0 0 10px rgba(60,140,240,0.05)}
-.usr-dd{background:rgba(10,22,50,0.92)!important;border-color:rgba(80,160,255,0.25)!important;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);box-shadow:0 8px 32px rgba(0,0,0,0.4)}
-.toast{background:rgba(8,18,45,0.92)!important;border:1px solid rgba(80,160,255,0.2)!important;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
-.skeleton-card{background:rgba(10,25,55,0.5)!important;border-color:rgba(80,160,255,0.2)!important}
-.stat-box{background:rgba(10,25,55,0.55)!important;border-color:rgba(80,160,255,0.28)!important;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 4px 16px rgba(0,0,0,0.2),0 0 10px rgba(60,140,240,0.05)}
-.sem-card{backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(80,160,255,0.25)!important;box-shadow:0 4px 16px rgba(0,0,0,0.2)}
-.profile-info .pi-row{background:rgba(10,25,55,0.55)!important;border:1px solid rgba(80,160,255,0.2)!important}
-.reg-card{background:rgba(10,25,55,0.65)!important;border-color:rgba(80,160,255,0.28)!important;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
-.reg-field input,.reg-field select{background:rgba(6,16,40,0.65)!important;border-color:rgba(80,160,255,0.22)!important}
-input[type="text"],input[type="search"],input[type="email"],input[type="password"],textarea,select{background:rgba(6,16,40,0.65)!important;border-color:rgba(80,160,255,0.22)!important;color:var(--tx)!important}
-.att-row{border-color:rgba(80,160,255,0.15)!important}
-.log-item{border-color:rgba(80,160,255,0.15)!important}
-.cdl-overlay{background:rgba(0,0,0,0.65)}
-.cdl-box{background:rgba(10,22,50,0.92)!important;border:1px solid rgba(80,160,255,0.25)!important;backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px);box-shadow:0 8px 40px rgba(0,0,0,0.5)}
-.cdl-div,.cdl-actions .cdl-vdiv{background:rgba(80,160,255,0.18)!important}
-.seg{background:rgba(10,25,55,0.55)!important;border-color:rgba(80,160,255,0.25)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
-.tile{border:1px solid rgba(100,180,255,0.3)!important;box-shadow:0 6px 28px rgba(0,0,0,0.4),0 0 16px rgba(60,140,240,0.1),inset 0 1px 0 rgba(120,200,255,0.15)!important}
-.tile .ti{background:rgba(255,255,255,0.15)!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 2px 8px rgba(0,0,0,0.15)}
-.exp-btn{backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
-.countdown{background:rgba(10,25,55,0.55)!important;border:1px solid rgba(80,160,255,0.25)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 4px 16px rgba(0,0,0,0.2)}
-/* Light mode overrides — undo glass when toggled */
-[data-theme="light"] body{background:var(--bg)!important}
-[data-theme="light"] .card{background:var(--card)!important;border-color:var(--bd)!important;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
-[data-theme="light"] .card::before{display:none}
-[data-theme="light"] .bnav{background:var(--card)!important;border-top-color:var(--bd)!important;box-shadow:none;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-[data-theme="light"] .bnav button.on{color:var(--pr)}
-[data-theme="light"] .bnav button.on::before{content:"";position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:28px;height:3px;border-radius:2px;background:var(--pr)}
-[data-theme="light"] .bnav button.on svg{background:none;box-shadow:none;padding:0;border-radius:0}
-[data-theme="light"] .welcome{background:var(--pr-grad)!important;border:none!important;box-shadow:0 8px 24px rgba(13,33,55,.35);backdrop-filter:none;-webkit-backdrop-filter:none}
-[data-theme="light"] .bell{background:var(--card)!important;border-color:var(--bd)!important;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
-[data-theme="light"] .tile{border-color:rgba(255,255,255,.25)!important;box-shadow:0 6px 16px rgba(20,35,90,.2),inset 0 1px 0 rgba(255,255,255,.15)!important}
-[data-theme="light"] input[type="text"],[data-theme="light"] input[type="search"],[data-theme="light"] input[type="email"],[data-theme="light"] input[type="password"],[data-theme="light"] textarea,[data-theme="light"] select{background:var(--bg)!important;border-color:var(--bd)!important;color:var(--tx)!important}
-[data-theme="light"] .chip{background:var(--card)!important;border-color:var(--bd)!important;backdrop-filter:none;-webkit-backdrop-filter:none}
-[data-theme="light"] .qcard{background:var(--card)!important;border-color:var(--bd)!important;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
-[data-theme="light"] .logo{box-shadow:none}
-[data-theme="light"] .brand::after{display:none}
-[data-theme="light"] .seg{background:var(--card)!important;border-color:var(--bd)!important;backdrop-filter:none;-webkit-backdrop-filter:none}
+:root[data-theme="dark"]{--bg:#0a0f18;--card:#131b28;--tx:#dce4f0;--mu:#8a9ab0;--pr:#4a8abf;--pr2:#1a2a40;--bd:#1e2d42;--wa:#fdba74;--wb:#3a2616;--ok:#5fd6a0;--pr-light:#5a9ad0;--pr-grad:linear-gradient(135deg,#0a1628 0%,#142a45 50%,#1e3a5c 100%);color-scheme:dark}
 *{box-sizing:border-box}
 html{touch-action:manipulation;-ms-touch-action:manipulation;-webkit-text-size-adjust:100%;-moz-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.6;touch-action:manipulation;-ms-touch-action:manipulation;overflow-x:hidden}
@@ -106,7 +51,7 @@ button.go{background:var(--pr);color:#fff;border:0;font-weight:700;cursor:pointe
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
 .tile{position:relative;border:0;border-radius:22px;padding:16px 15px 15px;color:#fff;text-align:start;font:inherit;cursor:pointer;min-height:150px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;box-shadow:0 8px 18px rgba(20,35,90,.25);overflow:hidden;-webkit-tap-highlight-color:transparent;transition:transform .12s}
 .tile:active{transform:scale(.96)}
-.tile::after{content:none}
+.tile::after{content:"";position:absolute;inset-inline-end:-28px;bottom:-28px;width:90px;height:90px;border-radius:50%;background:rgba(255,255,255,.11)}
 .ti{width:52px;height:52px;border-radius:16px;background:rgba(255,255,255,.2);display:grid;place-items:center}
 .ti svg{width:30px;height:30px;stroke-width:1.8}
 .tl{display:block;font-size:18px;font-weight:800;line-height:1.3}
@@ -214,9 +159,7 @@ html,body{overflow-x:hidden}
 @keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 .grid,.qcards,.card,.lec,.sh,.welcome{animation:fadeUp .25s ease}
 /* Improved tile */
-.tile{min-height:100px;border-radius:18px;padding:12px 12px 11px;border:1.5px solid rgba(255,255,255,.25);box-shadow:0 6px 16px rgba(20,35,90,.2),inset 0 1px 0 rgba(255,255,255,.15);position:relative;overflow:hidden}
-.tile-wave{position:absolute;bottom:0;left:0;right:0;height:70%;pointer-events:none;z-index:0}
-.tile>*:not(.tile-wave){position:relative;z-index:1}
+.tile{min-height:100px;border-radius:18px;padding:12px 12px 11px;border:1.5px solid rgba(255,255,255,.25);box-shadow:0 6px 16px rgba(20,35,90,.2),inset 0 1px 0 rgba(255,255,255,.15)}
 .tile .ti{width:38px;height:38px;border-radius:12px}
 .tile .ti svg{width:22px;height:22px}
 .tl{font-size:15px!important}
@@ -1766,7 +1709,7 @@ function notifCard(){
   return'<div class="card row" style="align-items:center"><div><div class="t">🔔 الإشعارات</div><div class="m">فعّلها لتصلك التبليغات والامتحانات الجديدة</div></div><button class="go" data-notif="1" style="width:auto;padding:8px 16px;margin:0">تفعيل</button></div>';
 }
 function searchBar(){
-  return'<div style="margin:8px 0"><input id="globalSearch" type="search" placeholder="🔍 بحث في التبليغات والمحاضرات والامتحانات..." oninput="S.searchQ=this.value;updateSearchResults()" value="'+esc(S.searchQ)+'" style="width:100%;padding:10px 14px;border:1.5px solid var(--bd);border-radius:14px;background:var(--bg);font:inherit;font-size:14px;box-sizing:border-box;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)"></div><div id="searchResultsBox">'+(S.searchQ?searchResults():"")+'</div>';
+  return'<div style="margin:8px 0"><input id="globalSearch" type="search" placeholder="🔍 بحث في التبليغات والمحاضرات والامتحانات..." oninput="S.searchQ=this.value;updateSearchResults()" value="'+esc(S.searchQ)+'" style="width:100%;padding:10px 14px;border:2px solid var(--bd);border-radius:12px;background:var(--bg);font:inherit;font-size:14px;box-sizing:border-box"></div><div id="searchResultsBox">'+(S.searchQ?searchResults():"")+'</div>';
 }
 function updateSearchResults(){var box=document.getElementById("searchResultsBox");if(box)box.innerHTML=S.searchQ?searchResults():""}
 function searchResults(){
@@ -1895,21 +1838,20 @@ function examCountdown(){
   var inProgress=diff<=0;
   var d=Math.max(0,Math.floor(diff/864e5)),hrs=Math.max(0,Math.floor(diff/3600000)%24),mins=Math.max(0,Math.floor(diff/60000)%60);
   var urgClr=inProgress?"#7c3aed":d<1?"#dc2626":d<=3?"#f59e0b":"#2f5bea";
-  var h='<div class="card exam-cd-card" style="background:linear-gradient(135deg,'+urgClr+','+urgClr+'cc);color:#fff;text-align:center;padding:12px;position:relative;overflow:hidden;border:1px solid rgba(255,255,255,0.2)!important;box-shadow:0 6px 28px rgba(0,0,0,0.3),0 0 16px '+urgClr+'44">'
-    +'<svg class="tile-wave" viewBox="0 0 400 120" preserveAspectRatio="none" style="position:absolute;bottom:0;left:0;right:0;height:60%;pointer-events:none;z-index:0"><path d="M0,60 C80,30 200,90 350,55 L400,42 L400,120 L0,120Z" fill="rgba(255,255,255,0.08)"/><path d="M0,85 C100,55 250,100 400,68 L400,120 L0,120Z" fill="rgba(255,255,255,0.05)"/></svg>'
-    +'<div style="position:relative;z-index:1"><div style="font-size:11px;opacity:.9">'+(inProgress?'📝 الامتحان الحالي':'⏰ الامتحان القادم')+'</div>'
+  var h='<div class="card" style="background:linear-gradient(135deg,'+urgClr+','+urgClr+'cc);color:#fff;text-align:center;padding:12px">'
+    +'<div style="font-size:11px;opacity:.9">'+(inProgress?'📝 الامتحان الحالي':'⏰ الامتحان القادم')+'</div>'
     +'<div style="font-size:15px;font-weight:800;margin:4px 0">'+esc(e.course)+'</div>';
   if(inProgress){
     h+='<div style="font-size:16px;font-weight:700;margin:8px 0;padding:8px 16px;background:rgba(255,255,255,.2);border-radius:10px;display:inline-block">جارٍ الآن</div>';
   }else{
     h+='<div style="display:flex;justify-content:center;gap:8px;margin:6px 0">'
-    +'<div style="background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:6px 14px;backdrop-filter:blur(8px)"><div style="font-size:20px;font-weight:900">'+d+'</div><div style="font-size:9px;opacity:.85">يوم</div></div>'
-    +'<div style="background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:6px 14px;backdrop-filter:blur(8px)"><div style="font-size:20px;font-weight:900">'+hrs+'</div><div style="font-size:9px;opacity:.85">ساعة</div></div>'
-    +'<div style="background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:6px 14px;backdrop-filter:blur(8px)"><div style="font-size:20px;font-weight:900">'+mins+'</div><div style="font-size:9px;opacity:.85">دقيقة</div></div>'
+    +'<div style="background:rgba(255,255,255,.2);border-radius:8px;padding:5px 12px"><div style="font-size:18px;font-weight:900">'+d+'</div><div style="font-size:9px">يوم</div></div>'
+    +'<div style="background:rgba(255,255,255,.2);border-radius:8px;padding:5px 12px"><div style="font-size:18px;font-weight:900">'+hrs+'</div><div style="font-size:9px">ساعة</div></div>'
+    +'<div style="background:rgba(255,255,255,.2);border-radius:8px;padding:5px 12px"><div style="font-size:18px;font-weight:900">'+mins+'</div><div style="font-size:9px">دقيقة</div></div>'
     +'</div>';
   }
   h+='<div style="font-size:11px;opacity:.9">'+esc(e.date)+' · '+fmtTime12(e.time)+(e.type?' · '+esc(e.type):'')+'</div>'
-    +'</div></div>';
+    +'</div>';
   // Show results countdown if in exam mode and settings exist
   var ss=S.semesterSettings;
   if(mode==="exam"&&ss&&ss.resultsDate){
@@ -1988,47 +1930,52 @@ function settingsView(){
   return h;
 }
 function aboutView(){
-  var h='<div style="padding:0;text-align:center">';
-  // University logo - big centered
-  h+='<div style="margin:18px auto 16px">';
-  h+='<div style="width:110px;height:110px;border-radius:50%;border:2.5px solid rgba(80,150,230,0.25);display:flex;align-items:center;justify-content:center;margin:0 auto;background:rgba(10,18,35,0.9);box-shadow:0 0 30px rgba(50,130,220,0.1)">';
-  h+='<img src="'+UNI_LOGO+'" style="width:70px;height:70px;object-fit:contain" alt="شعار الجامعة">';
+  var h='<div style="padding:0">';
+  // Developer card with gradient background
+  h+='<div style="background:linear-gradient(135deg,#0a2a4a 0%,#0d3b6e 40%,#0a2a4a 100%);border-radius:16px;padding:24px 16px;margin-bottom:10px;text-align:center;position:relative;overflow:hidden;border:1px solid rgba(33,150,243,0.2)">';
+  h+='<div style="position:absolute;top:0;left:0;right:0;bottom:0;background:radial-gradient(ellipse at 70% 80%,rgba(33,150,243,0.12) 0%,transparent 60%);pointer-events:none"></div>';
+  // Developer avatar circle
+  h+='<div style="position:relative;z-index:1">';
+  h+='<div style="width:80px;height:80px;border-radius:50%;border:2.5px solid rgba(33,150,243,0.5);display:flex;align-items:center;justify-content:center;margin:0 auto 12px;background:rgba(33,150,243,0.1);box-shadow:0 0 20px rgba(33,150,243,0.15)">';
+  h+='<span style="font-size:36px">👨‍💻</span></div>';
+  h+='<div style="font-size:20px;font-weight:700;color:#fff;margin-bottom:6px">المهندس حسين غانم</div>';
+  h+='<div style="display:inline-flex;align-items:center;gap:5px;background:rgba(33,150,243,0.2);padding:5px 14px;border-radius:20px;border:1px solid rgba(33,150,243,0.3)">';
+  h+='<span style="color:#64B5F6;font-size:13px;font-weight:600">مطور تطبيق جامعتي</span>';
+  h+='<span style="color:#64B5F6;font-size:12px">✓</span></div>';
   h+='</div></div>';
-  // Developer title + name
-  h+='<div style="margin-bottom:20px">';
-  h+='<div style="font-size:13px;color:var(--mu);margin-bottom:6px">المطور</div>';
-  h+='<div style="font-size:24px;font-weight:700;color:var(--tx);margin-bottom:10px">المهندس حسين غانم</div>';
-  h+='<div style="display:inline-flex;align-items:center;gap:5px;background:rgba(33,150,243,0.12);padding:7px 18px;border-radius:20px;border:1px solid rgba(100,181,246,0.18)">';
-  h+='<svg viewBox="0 0 20 20" width="15" height="15"><circle cx="10" cy="10" r="9" fill="#2196F3"/><path d="M6 10l3 3 5-5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>';
-  h+='<span style="color:#64B5F6;font-size:12.5px;font-weight:600">مطور تطبيق جامعتي</span>';
-  h+='</div></div>';
-  // Contact message
-  h+='<div style="font-size:14px;color:var(--mu);margin-bottom:14px">للتواصل أو الاقتراحات</div>';
-  // 3 contact icons
-  h+='<div style="display:flex;justify-content:center;gap:14px;margin-bottom:24px">';
-  h+='<a href="https://wa.me/9647816114427" target="_blank" rel="noopener" style="display:flex;flex-direction:column;align-items:center;gap:8px;text-decoration:none">';
-  h+='<div style="width:54px;height:54px;border-radius:14px;background:rgba(37,211,102,0.1);display:flex;align-items:center;justify-content:center;border:1px solid rgba(37,211,102,0.15)">';
-  h+='<svg viewBox="0 0 24 24" width="28" height="28" fill="#25D366"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 2C6.477 2 2 6.477 2 12c0 1.89.525 3.66 1.438 5.168L2 22l4.832-1.438A9.955 9.955 0 0 0 12 22c5.523 0 10-4.477 10-10S17.523 2 12 2zm0 18a8 8 0 0 1-4.243-1.212L4 20l1.212-3.757A8 8 0 1 1 12 20z"/></svg></div>';
-  h+='<span style="font-size:11px;font-weight:600;color:var(--mu)">WhatsApp</span></a>';
-  h+='<a href="https://t.me/h91hs" target="_blank" rel="noopener" style="display:flex;flex-direction:column;align-items:center;gap:8px;text-decoration:none">';
-  h+='<div style="width:54px;height:54px;border-radius:14px;background:rgba(34,158,217,0.1);display:flex;align-items:center;justify-content:center;border:1px solid rgba(34,158,217,0.15)">';
-  h+='<svg viewBox="0 0 24 24" width="28" height="28" fill="#229ED9"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69.01-.03.01-.14-.07-.2-.08-.06-.19-.04-.27-.02-.12.03-1.99 1.27-5.63 3.72-.53.36-1.01.54-1.44.53-.47-.01-1.38-.27-2.06-.49-.83-.27-1.49-.42-1.43-.88.03-.24.37-.49 1.02-.74 3.98-1.73 6.63-2.87 7.95-3.44 3.79-1.58 4.57-1.85 5.08-1.86.11 0 .37.03.53.17.14.12.18.28.2.45-.01.06.01.24 0 .37z"/></svg></div>';
-  h+='<span style="font-size:11px;font-weight:600;color:var(--mu)">Telegram</span></a>';
-  h+='<a href="mailto:husseinw95eng@gmail.com" style="display:flex;flex-direction:column;align-items:center;gap:8px;text-decoration:none">';
-  h+='<div style="width:54px;height:54px;border-radius:14px;background:rgba(234,67,53,0.08);display:flex;align-items:center;justify-content:center;border:1px solid rgba(234,67,53,0.12)">';
-  h+='<svg viewBox="0 0 24 24" width="26" height="26" fill="none"><rect x="2" y="4" width="20" height="16" rx="2.5" stroke="#EA4335" stroke-width="1.4"/><path d="M2 6.5l10 6.5 10-6.5" stroke="#EA4335" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>';
-  h+='<span style="font-size:11px;font-weight:600;color:var(--mu)">Gmail</span></a>';
+  // Contact section
+  h+='<div style="background:var(--card);border-radius:16px;padding:16px;margin-bottom:10px;border:1px solid var(--bd)">';
+  h+='<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">';
+  h+='<div style="display:flex;align-items:center;gap:8px"><span style="font-size:20px">📬</span><span style="font-size:15px;font-weight:700;color:var(--tx)">تواصل مع المطور</span></div>';
+  h+='</div>';
+  h+='<div style="font-size:12px;color:var(--mu);margin-bottom:12px">يمكنك التواصل مباشرة عبر تطبيقات التواصل التالية</div>';
+  // 3 contact icons in a row
+  h+='<div style="display:flex;gap:8px;justify-content:center">';
+  h+='<a href="https://wa.me/9647816114427" target="_blank" rel="noopener" style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;background:var(--bg);border-radius:12px;border:1px solid var(--bd);text-decoration:none">';
+  h+='<div style="width:44px;height:44px;border-radius:12px;background:rgba(37,211,102,0.12);display:flex;align-items:center;justify-content:center"><span style="font-size:24px">💬</span></div>';
+  h+='<span style="font-size:12px;font-weight:600;color:var(--tx)">WhatsApp</span></a>';
+  h+='<a href="https://t.me/h91hs" target="_blank" rel="noopener" style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;background:var(--bg);border-radius:12px;border:1px solid var(--bd);text-decoration:none">';
+  h+='<div style="width:44px;height:44px;border-radius:12px;background:rgba(34,158,217,0.12);display:flex;align-items:center;justify-content:center"><span style="font-size:24px">📨</span></div>';
+  h+='<span style="font-size:12px;font-weight:600;color:var(--tx)">Telegram</span></a>';
+  h+='<a href="mailto:husseinw95eng@gmail.com" style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;background:var(--bg);border-radius:12px;border:1px solid var(--bd);text-decoration:none">';
+  h+='<div style="width:44px;height:44px;border-radius:12px;background:rgba(234,67,53,0.12);display:flex;align-items:center;justify-content:center"><span style="font-size:24px">📧</span></div>';
+  h+='<span style="font-size:12px;font-weight:600;color:var(--tx)">Gmail</span></a>';
+  h+='</div>';
+  h+='<div style="margin-top:10px;padding:10px;background:var(--bg);border-radius:10px;text-align:center;border:1px solid var(--bd)">';
+  h+='<div style="font-size:12px;color:var(--mu);line-height:1.6">💡 لديك اقتراح؟ نرحّب بأفكارك لتطوير التطبيق</div></div>';
   h+='</div>';
   // App info compact
-  h+='<div style="display:flex;justify-content:center;gap:24px;margin-bottom:20px;padding:12px 0;border-top:1px solid var(--bd);border-bottom:1px solid var(--bd)">';
-  h+='<div style="text-align:center"><div style="font-size:11px;color:var(--mu);margin-bottom:3px">الإصدار</div><div style="font-size:16px;font-weight:700;color:var(--tx)">2.0</div></div>';
-  h+='<div style="width:1px;background:var(--bd)"></div>';
-  h+='<div style="text-align:center"><div style="font-size:11px;color:var(--mu);margin-bottom:3px">آخر تحديث</div><div style="font-size:14px;font-weight:700;color:var(--tx)">2025-2026</div></div>';
-  h+='</div>';
-  // Footer
-  h+='<div style="padding-bottom:8px">';
-  h+='<div style="font-size:11px;color:var(--mu);line-height:1.8">جميع الحقوق محفوظة © 2025</div>';
-  h+='<div style="font-weight:600;color:var(--tx);font-size:12px">تطبيق جامعتي — جامعة العين العراقية</div>';
+  h+='<div style="background:var(--card);border-radius:16px;padding:16px;margin-bottom:10px;border:1px solid var(--bd)">';
+  h+='<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><span style="font-size:18px">ℹ️</span><span style="font-size:15px;font-weight:700;color:var(--tx)">معلومات التطبيق</span></div>';
+  h+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--bd);border-radius:12px;overflow:hidden">';
+  h+='<div style="background:var(--bg);padding:14px;text-align:center"><div style="font-size:12px;color:var(--mu);margin-bottom:4px">الإصدار</div><div style="font-size:18px;font-weight:700;color:var(--tx)">2.0</div></div>';
+  h+='<div style="background:var(--bg);padding:14px;text-align:center"><div style="font-size:12px;color:var(--mu);margin-bottom:4px">آخر تحديث</div><div style="font-size:16px;font-weight:700;color:var(--tx)">2025-2026</div></div>';
+  h+='</div></div>';
+  // Footer with university
+  h+='<div style="text-align:center;padding:14px 16px;color:var(--mu);font-size:12px;line-height:1.8">';
+  h+='<div style="font-size:28px;margin-bottom:4px">🏛️</div>';
+  h+='<div>جميع الحقوق محفوظة © 2025</div>';
+  h+='<div style="font-weight:600;color:var(--tx);font-size:13px">تطبيق جامعتي — جامعة العين العراقية</div>';
   h+='</div>';
   h+='</div>';
   return h;
@@ -2685,7 +2632,7 @@ function homeTiles(){
   if(REAL==="dev"||REAL==="head")tiles.push("log");
   return'<div class="grid">'+tiles.map(function(k){
     var badge=(k==="notes"&&S.role==="student"&&u?'<b class="tb">'+u+'</b>':"")+(k==="complaints"&&compPending?'<b class="tb">'+compPending+'</b>':"");
-    return'<button class="tile" data-go="'+k+'" style="background:'+SEC[k].c+'"><svg class="tile-wave" viewBox="0 0 200 120" preserveAspectRatio="none"><path d="M0,60 C40,30 80,80 140,50 C170,38 190,46 200,42 L200,120 L0,120Z" fill="rgba(255,255,255,0.08)"/><path d="M0,82 C60,52 100,95 160,68 C180,58 195,64 200,60 L200,120 L0,120Z" fill="rgba(255,255,255,0.05)"/></svg><span class="ti">'+IC[k]+'</span><span><span class="tl">'+SEC[k].t+'</span><span class="ts">'+info[k]+'</span></span>'+badge+'</button>';
+    return'<button class="tile" data-go="'+k+'" style="background:'+SEC[k].c+'"><span class="ti">'+IC[k]+'</span><span><span class="tl">'+SEC[k].t+'</span><span class="ts">'+info[k]+'</span></span>'+badge+'</button>';
   }).join("")+'</div>';
 }
 function secHead(t){
@@ -3327,7 +3274,7 @@ setTimeout(function(){var sp=$("splash");if(sp){sp.style.opacity="0";setTimeout(
 setInterval(function(){if(S.tab==="exams")render()},60000);
 
 // === Dark Mode Toggle ===
-function getDarkPref(){try{return localStorage.getItem("darkMode")||"dark"}catch(e){return"dark"}}
+function getDarkPref(){try{return localStorage.getItem("darkMode")||"light"}catch(e){return"light"}}
 function applyDarkMode(){
   var pref=getDarkPref();
   if(pref==="dark")document.documentElement.setAttribute("data-theme","dark");
