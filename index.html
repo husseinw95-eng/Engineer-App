@@ -282,6 +282,20 @@ html,body{overflow-x:hidden}
 .offline-bar{position:fixed;top:0;left:0;right:0;z-index:9999;background:#dc2626;color:#fff;text-align:center;padding:8px;font-size:13px;font-weight:700;transform:translateY(-100%);transition:transform .3s ease}
 .offline-bar.show{transform:translateY(0)}
 :root[data-theme="dark"] .offline-bar{background:#991b1b}
+/* Custom Confirm Dialog (iOS style) */
+.cdl-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9998;display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;transition:opacity .2s ease}
+.cdl-overlay.show{opacity:1}
+.cdl-box{background:var(--card);border-radius:14px;width:100%;max-width:300px;overflow:hidden;transform:scale(.9);transition:transform .2s ease}
+.cdl-overlay.show .cdl-box{transform:scale(1)}
+.cdl-body{padding:22px 20px 18px;text-align:center}
+.cdl-body h3{font-size:16px;font-weight:700;color:var(--tx);margin:0 0 8px}
+.cdl-body p{font-size:14px;color:var(--mu);margin:0;line-height:1.6}
+.cdl-div{height:.5px;background:var(--bd)}
+.cdl-actions{display:flex}
+.cdl-actions button{flex:1;padding:14px;border:none;background:none;font:inherit;font-size:15px;cursor:pointer}
+.cdl-actions .cdl-vdiv{width:.5px;background:var(--bd)}
+.cdl-actions .cdl-ok{color:#dc2626;font-weight:700}
+.cdl-actions .cdl-cancel{color:var(--pr);font-weight:500}
 </style>
 </head>
 <body>
@@ -440,6 +454,7 @@ var APP_VERSION=2,REAL="student",MYNAME="",MYUID="",REPINFO={},UNSUBS=[],GLOBAL_
 S.reqs=[];S.reps=[];S.allAdmins=[];S.myReq=null;S.pend=null;S.rr=null;S.students=[];S.adminPanel=false;S.addAdmOpen=false;S.addRepOpen=false;S.signupMode=false;S._loginErr="";S._loginEmail="";try{S._loginEmail=localStorage.getItem("remEmail")||""}catch(x){}S.searchQ="";S.stdQ="";S.admTab="all";S.admQ="";S.actLog=[];S.lectures=[];S.statsTab="overview";S.attendance=[];S.attDate=new Date().toISOString().slice(0,10);S.attMarks={};S.attSaved=false;S.attStage="";S.attGrp="";S.calendar=[];S.assignments=[];S.grades=[];S.chatMsgs=[];S.chatText="";S.chatApproval=null;S.chatReqs=[];S.chatNameInput="";S.complaints=[];S.compTab="form";S.compFilter="all";S._notifFilter="all";S.semesterSettings=null;S._college="";S._allDepts=false;S._ownDept="";S._levelPrompt=null;S._repExpand=null;S._repEdit=null;
 try{var _st=localStorage.getItem("curTab");var _validTabs=["home","sched","today","exams","lec","cal","assign","grade","chat","students","att","stats","log","dash","complaints","allnotif","about","profile","notes","settings","goals"];if(_st&&_validTabs.indexOf(_st)>=0)S.tab=_st;else{S.tab="home";localStorage.setItem("curTab","home")}}catch(e){}
 function toast(m){var t=document.getElementById("toast");if(!t){t=document.createElement("div");t.id="toast";t.className="toast";document.body.appendChild(t)}t.textContent=m;t.style.display="block";clearTimeout(t._t);t._t=setTimeout(function(){t.style.display="none"},3500)}
+function customConfirm(title,msg,okText,cancelText){return new Promise(function(resolve){var ov=document.createElement("div");ov.className="cdl-overlay";ov.innerHTML='<div class="cdl-box"><div class="cdl-body"><h3>'+title+'</h3><p>'+msg+'</p></div><div class="cdl-div"></div><div class="cdl-actions"><button class="cdl-ok"></button><div class="cdl-vdiv"></div><button class="cdl-cancel"></button></div></div>';ov.querySelector(".cdl-ok").textContent=okText||"تأكيد";ov.querySelector(".cdl-cancel").textContent=cancelText||"إلغاء";document.body.appendChild(ov);requestAnimationFrame(function(){ov.classList.add("show")});function close(val){ov.classList.remove("show");setTimeout(function(){ov.remove()},200);resolve(val)}ov.querySelector(".cdl-ok").onclick=function(){close(true)};ov.querySelector(".cdl-cancel").onclick=function(){close(false)};ov.addEventListener("click",function(e){if(e.target===ov)close(false)})})}
 function twoTap(k,fn){if(S.pend===k){S.pend=null;clearTimeout(PT);fn();render();return}S.pend=k;render();clearTimeout(PT);PT=setTimeout(function(){S.pend=null;render()},4000)}
 function delBtn(c,id){return S.pend===c+id?'<button class="x cf" data-d="'+c+'" data-id="'+id+'">تأكيد الحذف؟</button>':'<button class="x" data-d="'+c+'" data-id="'+id+'" aria-label="حذف">🗑</button>'}
 function userMenu(id,role,restricted,level){
@@ -1853,7 +1868,7 @@ function settingsView(){
   h+='<div style="background:var(--cd);border-radius:14px;overflow:hidden;border:1px solid var(--br)">';
   // تسجيل دخول / خروج — أول عنصر
   if(cu){
-    h+='<button onclick="if(confirm(\'هل أنت متأكد من تسجيل الخروج؟\'))cleanupAndSignOut()" style="display:flex;align-items:center;gap:12px;padding:14px 16px;border:none;background:none;width:100%;text-align:right;cursor:pointer;border-bottom:1px solid var(--br);font-size:15px;font-weight:600;color:#dc2626">';
+    h+='<button onclick="customConfirm(\'تسجيل الخروج\',\'هل أنت متأكد من تسجيل الخروج؟\',\'تسجيل الخروج\',\'إلغاء\').then(function(ok){if(ok)cleanupAndSignOut()})" style="display:flex;align-items:center;gap:12px;padding:14px 16px;border:none;background:none;width:100%;text-align:right;cursor:pointer;border-bottom:1px solid var(--br);font-size:15px;font-weight:600;color:#dc2626">';
     h+='<span style="font-size:20px">🚪</span><span>تسجيل خروج</span></button>';
   } else {
     h+='<button onclick="toggleLogin()" style="display:flex;align-items:center;gap:12px;padding:14px 16px;border:none;background:none;width:100%;text-align:right;cursor:pointer;border-bottom:1px solid var(--br);font-size:15px;font-weight:600;color:var(--pr)">';
@@ -2432,8 +2447,7 @@ function rejectChat(uid){
 }
 function delChatMsg(id){
   if(!db)return;
-  if(!confirm("حذف هذه الرسالة؟"))return;
-  db.collection("chatMsgs").doc(id).delete().then(function(){toast("تم حذف الرسالة")}).catch(fail);
+  customConfirm("حذف الرسالة","حذف هذه الرسالة؟","حذف","إلغاء").then(function(ok){if(ok)db.collection("chatMsgs").doc(id).delete().then(function(){toast("تم حذف الرسالة")}).catch(fail)});
 }
 function sendChatMsg(){
   var inp=$("chatInput");if(!inp)return;
@@ -2612,7 +2626,7 @@ function profileView(){
   h+='<div style="margin-top:16px;display:grid;gap:8px">';
   h+='<button class="go" data-reg="1">✏️ تعديل بياناتي</button>';
   h+='<button type="button" class="go" onclick="document.getElementById(\'globalPhotoInput\').click();document.getElementById(\'globalPhotoInput\')._mode=\'change\'">📷 تغيير الصورة</button>';
-  if(cu)h+='<button class="go" style="background:#dc2626" onclick="if(confirm(\'هل أنت متأكد من تسجيل الخروج؟\'))cleanupAndSignOut()">🚪 تسجيل خروج</button>';
+  if(cu)h+='<button class="go" style="background:#dc2626" onclick="customConfirm(\'تسجيل الخروج\',\'هل أنت متأكد من تسجيل الخروج؟\',\'تسجيل الخروج\',\'إلغاء\').then(function(ok){if(ok)cleanupAndSignOut()})">🚪 تسجيل خروج</button>';
   h+='</div></div>';
   return h;
 }
