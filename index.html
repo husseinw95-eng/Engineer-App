@@ -1653,6 +1653,7 @@ var IC={
  back:svg('<path d="M9.5 5.5L16 12l-6.5 6.5"/>')
 };
 IC.notes=IC.bell;
+IC.allnotif=IC.bell;
 IC.students=svg('<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>');
 IC.att=svg('<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>');
 IC.lec=svg('<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h6"/>');
@@ -1941,6 +1942,18 @@ function aboutView(){
   '</div>'+
   '<div style="margin:16px 0 8px;padding:12px;background:var(--pr2);border-radius:12px;font-size:13px;color:var(--pr)">'+
   'تم تصميم هذا التطبيق لتسهيل العملية التعليمية ومساعدة الطلاب والأساتذة في إدارة الجداول والامتحانات والتبليغات بشكل سهل وسريع.'+
+  '</div>'+
+  '</div>'+
+  '<div class="card" style="padding:20px 16px">'+
+  '<div class="t" style="margin-bottom:12px">📬 تواصل معنا</div>'+
+  '<div style="display:grid;gap:10px">'+
+  '<a href="https://t.me/h91hs" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;background:var(--bg);border:1.5px solid var(--bd);text-decoration:none;color:var(--tx)"><span style="font-size:24px">📨</span><div><div style="font-weight:600;font-size:14px">تلكرام</div><div class="m" style="font-size:12px">للتواصل المباشر مع المطور</div></div></a>'+
+  '<a href="https://wa.me/9647816114427" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;background:var(--bg);border:1.5px solid var(--bd);text-decoration:none;color:var(--tx)"><span style="font-size:24px">💬</span><div><div style="font-weight:600;font-size:14px">واتساب</div><div class="m" style="font-size:12px">07816114427</div></div></a>'+
+  '<a href="mailto:husseinw95eng@gmail.com" style="display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;background:var(--bg);border:1.5px solid var(--bd);text-decoration:none;color:var(--tx)"><span style="font-size:24px">📧</span><div><div style="font-weight:600;font-size:14px">البريد الإلكتروني</div><div class="m" style="font-size:12px">husseinw95eng@gmail.com</div></div></a>'+
+  '</div>'+
+  '<div style="margin-top:14px;padding:12px;background:var(--bg);border-radius:12px;border:1.5px solid var(--bd)">'+
+  '<div style="font-weight:600;font-size:14px;margin-bottom:8px">💡 لديك اقتراح؟</div>'+
+  '<div class="m" style="font-size:13px;line-height:1.7">نرحّب بأفكارك واقتراحاتك لتطوير التطبيق. تواصل معنا عبر واتساب أو تلكرام أو البريد الإلكتروني وسنسعد بالرد عليك.</div>'+
   '</div>'+
   '</div>'+
   '</div>';
@@ -2587,7 +2600,7 @@ function homeTiles(){
   if(semMode==="vacation"){tiles=["exams","lec","notes"]}
   else{tiles=["today","sched","lec","notes","exams"]}
   if(REAL==="dev"||REAL==="prof"||REAL==="head")tiles.push("cal","assign","grade");
-  tiles.push("chat");
+  if(REAL!=="student")tiles.push("chat");
   tiles.push("complaints");
   if(S.role==="student")tiles.push("goals");
   if(S.role!=="student"&&S.role!=="rep")tiles.push("students");
