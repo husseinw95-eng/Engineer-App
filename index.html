@@ -620,20 +620,20 @@ if(!window.firebase||!CF||CF.apiKey==="YOUR_API_KEY"){
     setTimeout(function(){if(div.parentNode){div.style.animation="slideUp .3s ease forwards";setTimeout(function(){div.remove()},300)}},6000);
   }
   db.enablePersistence({synchronizeTabs:true}).catch(function(){});
-  ["courses","exams","notes"].forEach(function(c){GLOBAL_UNSUBS.push(db.collection(c).onSnapshot(function(s){S[c]=s.docs.map(function(d){var o=d.data();o.id=d.id;return o});if(c==="courses")S.loadedCourses=true;if(c==="exams"){S.loadedExams=true;}if(c==="notes")S.loadedNotes=true;if(c==="exams"||c==="notes")checkNew(c);render()},function(){}))});
-  GLOBAL_UNSUBS.push(db.collection("lectures").orderBy("ts","desc").limit(200).onSnapshot(function(q){S.lectures=q.docs.map(function(z){var o=z.data();o.id=z.id;return o});S.loadedLec=true;checkNew("lectures");render()},function(){S.lectures=[];S.loadedLec=true}));
-  GLOBAL_UNSUBS.push(db.collection("calendar").orderBy("date","asc").onSnapshot(function(q){S.calendar=q.docs.map(function(z){var o=z.data();o.id=z.id;return o});render()},function(){S.calendar=[]}));
-  GLOBAL_UNSUBS.push(db.collection("assignments").orderBy("ts","desc").limit(200).onSnapshot(function(q){S.assignments=q.docs.map(function(z){var o=z.data();o.id=z.id;return o});render()},function(){S.assignments=[]}));
-  GLOBAL_UNSUBS.push(db.collection("grades").orderBy("ts","desc").limit(200).onSnapshot(function(q){S.grades=q.docs.map(function(z){var o=z.data();o.id=z.id;return o});render()},function(){S.grades=[]}));
-  GLOBAL_UNSUBS.push(db.collection("chatMsgs").orderBy("ts","desc").limit(100).onSnapshot(function(q){S.chatMsgs=q.docs.map(function(z){var o=z.data();o.id=z.id;return o}).reverse();render()},function(){S.chatMsgs=[]}));
-  GLOBAL_UNSUBS.push(db.collection("settings").doc("semester").onSnapshot(function(d){S.semesterSettings=d.exists?d.data():null;render()},function(){S.semesterSettings=null}));
-
-  /* chatApproval student listener moved to setupRole */
-  /* chatApprovals listener moved to setupRole — see below */
-  GLOBAL_UNSUBS.push(db.collection("meta").doc("app").onSnapshot(function(d){var x=d.data()||{};S.upd=(x.latest>APP_VERSION)?x:null;render()},function(){}));
   auth.onAuthStateChanged(function(u){
     UNSUBS.forEach(function(f){try{f()}catch(e){}});UNSUBS=[];S.myReq=null;S.reqs=[];S.reps=[];S.allAdmins=[];S.students=[];S.adminPanel=false;S.semesterSettings=null;REPINFO={};MYUID=u?u.uid:"";
-    if(!u){MYNAME="";S._loginErr="";setRole("student");return}
+    if(!u){GLOBAL_UNSUBS.forEach(function(f){try{f()}catch(e){}});GLOBAL_UNSUBS=[];S.loadedCourses=false;S.loadedExams=false;S.loadedNotes=false;S.loadedLec=false;MYNAME="";S._loginErr="";setRole("student");return}
+    /* Set up GLOBAL listeners after auth confirmed — only if not already active */
+    if(GLOBAL_UNSUBS.length===0){
+      ["courses","exams","notes"].forEach(function(c){GLOBAL_UNSUBS.push(db.collection(c).onSnapshot(function(s){S[c]=s.docs.map(function(d){var o=d.data();o.id=d.id;return o});if(c==="courses")S.loadedCourses=true;if(c==="exams"){S.loadedExams=true;}if(c==="notes")S.loadedNotes=true;if(c==="exams"||c==="notes")checkNew(c);render()},function(){}))});
+      GLOBAL_UNSUBS.push(db.collection("lectures").orderBy("ts","desc").limit(200).onSnapshot(function(q){S.lectures=q.docs.map(function(z){var o=z.data();o.id=z.id;return o});S.loadedLec=true;checkNew("lectures");render()},function(){S.lectures=[];S.loadedLec=true}));
+      GLOBAL_UNSUBS.push(db.collection("calendar").orderBy("date","asc").onSnapshot(function(q){S.calendar=q.docs.map(function(z){var o=z.data();o.id=z.id;return o});render()},function(){S.calendar=[]}));
+      GLOBAL_UNSUBS.push(db.collection("assignments").orderBy("ts","desc").limit(200).onSnapshot(function(q){S.assignments=q.docs.map(function(z){var o=z.data();o.id=z.id;return o});render()},function(){S.assignments=[]}));
+      GLOBAL_UNSUBS.push(db.collection("grades").orderBy("ts","desc").limit(200).onSnapshot(function(q){S.grades=q.docs.map(function(z){var o=z.data();o.id=z.id;return o});render()},function(){S.grades=[]}));
+      GLOBAL_UNSUBS.push(db.collection("chatMsgs").orderBy("ts","desc").limit(100).onSnapshot(function(q){S.chatMsgs=q.docs.map(function(z){var o=z.data();o.id=z.id;return o}).reverse();render()},function(){S.chatMsgs=[]}));
+      GLOBAL_UNSUBS.push(db.collection("settings").doc("semester").onSnapshot(function(d){S.semesterSettings=d.exists?d.data():null;render()},function(){S.semesterSettings=null}));
+      GLOBAL_UNSUBS.push(db.collection("meta").doc("app").onSnapshot(function(d){var x=d.data()||{};S.upd=(x.latest>APP_VERSION)?x:null;render()},function(){}));
+    }
     S._loginErr="";S._loginEmail="";
     var _roleInit=false;
     UNSUBS.push(db.collection("admins").doc(u.uid).onSnapshot(function(d){
