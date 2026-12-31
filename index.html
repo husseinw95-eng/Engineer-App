@@ -501,7 +501,7 @@ function fail(e){
   }
   toast("❌ "+msg);
 }
-function loadChunkedFile(col,id,fn){if(!auth.currentUser){toast("❌ يجب تسجيل الدخول أولاً");return}toast("⏳ جاري تحميل الملف...");db.collection(col).doc(id).collection("chunks").get({source:"server"}).then(function(snap){var arr=[];snap.forEach(function(d){arr.push(d.data())});arr.sort(function(a,b){return a.i-b.i});var b64=arr.map(function(c){return c.d}).join("");var a=document.createElement("a");a.href=b64;a.download=fn||"ملف.pdf";document.body.appendChild(a);a.click();document.body.removeChild(a);toast("✅ تم التحميل")}).catch(function(e){toast("❌ فشل التحميل: "+(e.message||"خطأ"))})}
+function loadChunkedFile(col,id,fn){function doLoad(){toast("⏳ جاري تحميل الملف...");db.collection(col).doc(id).collection("chunks").get().then(function(snap){var arr=[];snap.forEach(function(d){arr.push(d.data())});arr.sort(function(a,b){return a.i-b.i});var b64=arr.map(function(c){return c.d}).join("");var a=document.createElement("a");a.href=b64;a.download=fn||"ملف.pdf";document.body.appendChild(a);a.click();document.body.removeChild(a);toast("✅ تم التحميل")}).catch(function(e){toast("❌ فشل التحميل: "+(e.message||"خطأ"))})}if(auth.currentUser){doLoad()}else{toast("⏳ جاري التحقق...");var _unsub=auth.onAuthStateChanged(function(u){_unsub();if(u){doLoad()}else{toast("❌ يجب تسجيل الدخول أولاً")}})}}
 function loadChunkedLecture(id,fn){loadChunkedFile("lectures",id,fn)}
 function loadChunkedNote(id,fn){loadChunkedFile("notes",id,fn)}
 function logActivity(action,detail){if(!db||!MYUID)return;db.collection("activityLog").add({action:action,detail:detail||"",by:MYNAME||MYUID,role:REAL,ts:Date.now()}).catch(function(){})}
