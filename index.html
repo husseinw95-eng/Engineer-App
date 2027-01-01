@@ -350,10 +350,11 @@ function validateInput(o,rules){
   }
   return null;
 }
+function stripTags(s){return String(s).replace(/<[^>]*>/g,"").replace(/javascript:/gi,"").replace(/on\w+\s*=/gi,"")}
 function sanitizeObj(o){
   var c={};for(var k in o){
     var v=o[k];
-    if(typeof v==="string"){v=v.trim();if(v.length>5000)v=v.substring(0,5000)}
+    if(typeof v==="string"){v=stripTags(v).trim();if(v.length>5000)v=v.substring(0,5000)}
     c[k]=v;
   }
   return c;
@@ -532,9 +533,9 @@ function exportGroup(grpKey){
 }
 var _lastSubmit={};function throttled(key,ms){var now=Date.now();if(_lastSubmit[key]&&now-_lastSubmit[key]<(ms||2000)){toast("انتظر قليلاً قبل الإرسال مرة أخرى");return true}_lastSubmit[key]=now;return false}
 function cleanupAndSignOut(){UNSUBS.forEach(function(f){try{f()}catch(e){}});UNSUBS=[];GLOBAL_UNSUBS.forEach(function(f){try{f()}catch(e){}});GLOBAL_UNSUBS=[];S.login=false;S.myReq=null;S.reqs=[];S.reps=[];S.allAdmins=[];S.students=[];S.adminPanel=false;S.semesterSettings=null;S.chatMsgs=[];S.chatApproval=null;S.chatReqs=[];S.complaints=[];S.actLog=[];S.attendance=[];S.grades=[];S.assignments=[];S.calendar=[];S.lectures=[];REPINFO={};REAL="student";MYNAME="";MYUID="";try{localStorage.removeItem("me");localStorage.removeItem("fl");localStorage.removeItem("curTab")}catch(e){}auth.signOut()}
-function add(col,o){if(!db)return;if(throttled("add_"+col))return;db.collection(col).add(o).then(function(){logActivity("add_"+col,o.name||o.title||o.course||"")}).catch(fail)}
+function add(col,o){if(!db)return;if(throttled("add_"+col))return;o=sanitizeObj(o);db.collection(col).add(o).then(function(){logActivity("add_"+col,o.name||o.title||o.course||"")}).catch(fail)}
 function del(col,id){if(!db)return;if(col==="notes"){var nd=(S.notes||[]).filter(function(x){return x.id===id})[0];db.collection("notes").doc(id).update({deleted:true,deletedBy:(S.view==="rep"?repLabel():MYNAME)||"",deletedAt:Date.now()}).then(function(){logActivity("delete_note",nd?nd.title:"")}).catch(fail);return}if(col==="adm"){if(id===MYUID){toast("لا يمكنك حذف نفسك!");return}var ad=(S.allAdmins||[]).filter(function(x){return x.id===id})[0];db.collection("admins").doc(id).delete().then(function(){toast("تم حذف المستخدم");logActivity("delete_admin",ad?ad.name:"")}).catch(fail);return}var item=S[col]?S[col].filter(function(x){return x.id===id})[0]:null;if(col==="lectures"&&item&&item.chunked){db.collection("lectures").doc(id).collection("chunks").get().then(function(snap){var b=db.batch();snap.forEach(function(d){b.delete(d.ref)});b.commit()}).catch(function(e){console.warn("delChunks:",e.message)})}db.collection(col==="rep"?"admins":col).doc(id).delete().then(function(){logActivity("delete_"+col,item?(item.name||item.title||item.course):"")}).catch(fail)}
-function save(col,id,o){if(!db)return;if(throttled("save_"+col+"_"+id))return;db.collection(col).doc(id).update(o).then(function(){S.edit=null;render()}).catch(fail)}
+function save(col,id,o){if(!db)return;if(throttled("save_"+col+"_"+id))return;o=sanitizeObj(o);db.collection(col).doc(id).update(o).then(function(){S.edit=null;render()}).catch(fail)}
 function seedAll(){
   if(!db)return;
   (SEED.courses||[]).forEach(function(o){var x=Object.assign({},o);delete x.id;var r=db.collection("courses");(o.id?r.doc(o.id).set(x):r.add(x)).catch(fail)});
@@ -626,8 +627,8 @@ if(!window.firebase||!CF||CF.apiKey==="YOUR_API_KEY"){
     GLOBAL_UNSUBS.push(db.collection("lectures").orderBy("ts","desc").limit(200).onSnapshot(function(q){S.lectures=q.docs.map(function(z){var o=z.data();o.id=z.id;return o});S.loadedLec=true;checkNew("lectures");render()},function(){S.loadedLec=true}));
     GLOBAL_UNSUBS.push(db.collection("calendar").orderBy("date","asc").onSnapshot(function(q){S.calendar=q.docs.map(function(z){var o=z.data();o.id=z.id;return o});render()},function(){}));
     GLOBAL_UNSUBS.push(db.collection("assignments").orderBy("ts","desc").limit(200).onSnapshot(function(q){S.assignments=q.docs.map(function(z){var o=z.data();o.id=z.id;return o});render()},function(){}));
-    GLOBAL_UNSUBS.push(db.collection("grades").orderBy("ts","desc").limit(200).onSnapshot(function(q){S.grades=q.docs.map(function(z){var o=z.data();o.id=z.id;return o});render()},function(){}));
-    GLOBAL_UNSUBS.push(db.collection("chatMsgs").orderBy("ts","desc").limit(100).onSnapshot(function(q){S.chatMsgs=q.docs.map(function(z){var o=z.data();o.id=z.id;return o}).reverse();render()},function(){}));
+    S._gradesListenerOn=false;
+    S._chatListenerOn=false;
     GLOBAL_UNSUBS.push(db.collection("settings").doc("semester").onSnapshot(function(d){S.semesterSettings=d.exists?d.data():null;render()},function(){}));
     GLOBAL_UNSUBS.push(db.collection("meta").doc("app").onSnapshot(function(d){var x=d.data()||{};S.upd=(x.latest>APP_VERSION)?x:null;render()},function(){}));
   }
@@ -2485,7 +2486,7 @@ function delChatMsg(id){
 }
 function sendChatMsg(){
   var inp=$("chatInput");if(!inp)return;
-  var txt=inp.value.trim();if(!txt)return;
+  var txt=stripTags(inp.value).trim();if(!txt)return;
   if(txt.length>1000){toast("الرسالة طويلة جداً (الحد 1000 حرف)");return}
   if(!db||!MYUID){toast("سجل دخول أولاً");return}
   if(!chatCanWrite()){toast("لا يمكنك الكتابة بدون موافقة الإدارة");return}
@@ -2896,6 +2897,8 @@ function _doGo(t){
   try{localStorage.setItem("curTab",t)}catch(e){}
   try{history.pushState({t:t,stack:_navStack.slice()},"");}catch(e){}
   render();window.scrollTo(0,0);
+  if(t==="chat"&&!S._chatListenerOn&&db){S._chatListenerOn=true;GLOBAL_UNSUBS.push(db.collection("chatMsgs").orderBy("ts","desc").limit(100).onSnapshot(function(q){S.chatMsgs=q.docs.map(function(z){var o=z.data();o.id=z.id;return o}).reverse();render()},function(){}))}
+  if(t==="grade"&&!S._gradesListenerOn&&db){S._gradesListenerOn=true;GLOBAL_UNSUBS.push(db.collection("grades").orderBy("ts","desc").limit(200).onSnapshot(function(q){S.grades=q.docs.map(function(z){var o=z.data();o.id=z.id;return o});render()},function(){}))}
   if(t==="notes"&&S.role==="student")setTimeout(function(){if(S.tab==="notes"){countViews();saveRead(S.notes.map(function(n){return n.id}));render()}},1500);
 }
 function go(t){if(_formDirty){checkDirtyForm().then(function(ok){if(ok)_doGo(t)})}else{_doGo(t)}}
@@ -3085,7 +3088,8 @@ $("view").onsubmit=function(e){
     var rmCb=document.getElementById("rememberMe");
     if(rmCb&&rmCb.checked){try{localStorage.setItem("remEmail",o.email)}catch(x){}}else{try{localStorage.removeItem("remEmail")}catch(x){}}
     if(S.signupMode){if(!o.pass||o.pass.length<6){S._loginErr="كلمة المرور يجب أن تكون 6 أحرف على الأقل";render();return}if(!/[0-9]/.test(o.pass)||!/[a-zA-Z]/.test(o.pass)){S._loginErr="كلمة المرور يجب أن تحتوي على أحرف وأرقام";render();return}auth.createUserWithEmailAndPassword(o.email,o.pass).then(function(){S._loginErr="";S.signupMode=false;toast("تم إنشاء الحساب بنجاح ✅")}).catch(function(e){S._loginErr=authMsg(e);S._loginEmail=o.email;render()});return}
-    auth.signInWithEmailAndPassword(o.email,o.pass).then(function(){S._loginErr="";S._loginEmail=""}).catch(function(e){S._loginErr=authMsg(e);S._loginEmail=o.email;render()});return}
+    if(S._loginLock&&Date.now()<S._loginLock){var sec=Math.ceil((S._loginLock-Date.now())/1000);S._loginErr="محاولات كثيرة. انتظر "+sec+" ثانية";render();return}
+    auth.signInWithEmailAndPassword(o.email,o.pass).then(function(){S._loginErr="";S._loginEmail="";S._loginFails=0}).catch(function(e){S._loginFails=(S._loginFails||0)+1;if(S._loginFails>=5){S._loginLock=Date.now()+30000;S._loginFails=0;S._loginErr="محاولات كثيرة. انتظر 30 ثانية";render();return}S._loginErr=authMsg(e);S._loginEmail=o.email;render()});return}
   if(S.edit&&S.edit.col===col){var k=col==="notes"?"from":"by",old=S[col].filter(function(x){return x.id===S.edit.id})[0]||{};if(MYNAME&&!old[k])o[k]=MYNAME;
     if(col==="notes"){var fileIn=$("noteAttach");if(fileIn&&fileIn.files&&fileIn.files[0]){var file=fileIn.files[0];var maxSz=file.type==="application/pdf"?1500000:500000;if(file.size>maxSz){toast(file.type==="application/pdf"?"حجم الملف كبير جداً (الحد 1.5MB)":"حجم الصورة كبير جداً (الحد 500KB)");return}toast("⏳ جاري رفع الملف...");var rd=new FileReader();rd.onload=function(ev){o.attachment=ev.target.result;save("notes",S.edit.id,o)};rd.readAsDataURL(file);return}if(old.attachment)o.attachment=old.attachment}
     save(col,S.edit.id,o);return}
