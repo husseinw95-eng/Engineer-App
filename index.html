@@ -454,7 +454,7 @@ var APP_VERSION=2,REAL="student",MYNAME="",MYUID="",REPINFO={},UNSUBS=[],GLOBAL_
 S.reqs=[];S.reps=[];S.allAdmins=[];S.myReq=null;S.pend=null;S.rr=null;S.students=[];S.adminPanel=false;S.addAdmOpen=false;S.addRepOpen=false;S.signupMode=false;S._loginErr="";S._loginEmail="";try{S._loginEmail=localStorage.getItem("remEmail")||""}catch(x){}S.searchQ="";S.stdQ="";S.admTab="all";S.admQ="";S.actLog=[];S.lectures=[];S.statsTab="overview";S.attendance=[];S.attDate=new Date().toISOString().slice(0,10);S.attMarks={};S.attSaved=false;S.attStage="";S.attGrp="";S.calendar=[];S.assignments=[];S.grades=[];S.chatMsgs=[];S.chatText="";S.chatApproval=null;S.chatReqs=[];S.chatNameInput="";S.complaints=[];S.compTab="form";S.compFilter="all";S._notifFilter="all";S.semesterSettings=null;S._college="";S._allDepts=false;S._ownDept="";S._levelPrompt=null;S._repExpand=null;S._repEdit=null;
 try{var _st=localStorage.getItem("curTab");var _validTabs=["home","sched","today","exams","lec","cal","assign","grade","chat","students","att","stats","log","dash","complaints","allnotif","about","profile","notes","settings","goals"];if(_st&&_validTabs.indexOf(_st)>=0)S.tab=_st;else{S.tab="home";localStorage.setItem("curTab","home")}}catch(e){}
 function toast(m){var t=document.getElementById("toast");if(!t){t=document.createElement("div");t.id="toast";t.className="toast";document.body.appendChild(t)}t.textContent=m;t.style.display="block";clearTimeout(t._t);t._t=setTimeout(function(){t.style.display="none"},3500)}
-function customConfirm(title,msg,okText,cancelText){return new Promise(function(resolve){var ov=document.createElement("div");ov.className="cdl-overlay";ov.innerHTML='<div class="cdl-box"><div class="cdl-body"><h3>'+title+'</h3><p>'+msg+'</p></div><div class="cdl-div"></div><div class="cdl-actions"><button class="cdl-ok"></button><div class="cdl-vdiv"></div><button class="cdl-cancel"></button></div></div>';ov.querySelector(".cdl-ok").textContent=okText||"تأكيد";ov.querySelector(".cdl-cancel").textContent=cancelText||"إلغاء";document.body.appendChild(ov);requestAnimationFrame(function(){ov.classList.add("show")});function close(val){ov.classList.remove("show");setTimeout(function(){ov.remove()},200);resolve(val)}ov.querySelector(".cdl-ok").onclick=function(){close(true)};ov.querySelector(".cdl-cancel").onclick=function(){close(false)};ov.addEventListener("click",function(e){if(e.target===ov)close(false)})})}
+function customConfirm(title,msg,okText,cancelText){return new Promise(function(resolve){var ov=document.createElement("div");ov.className="cdl-overlay";var _h3=document.createElement("h3");_h3.textContent=title;var _p=document.createElement("p");_p.textContent=msg;ov.innerHTML='<div class="cdl-box"><div class="cdl-body"></div><div class="cdl-div"></div><div class="cdl-actions"><button class="cdl-ok"></button><div class="cdl-vdiv"></div><button class="cdl-cancel"></button></div></div>';var _bd=ov.querySelector(".cdl-body");_bd.appendChild(_h3);_bd.appendChild(_p);ov.querySelector(".cdl-ok").textContent=okText||"تأكيد";ov.querySelector(".cdl-cancel").textContent=cancelText||"إلغاء";document.body.appendChild(ov);requestAnimationFrame(function(){ov.classList.add("show")});function close(val){ov.classList.remove("show");setTimeout(function(){ov.remove()},200);resolve(val)}ov.querySelector(".cdl-ok").onclick=function(){close(true)};ov.querySelector(".cdl-cancel").onclick=function(){close(false)};ov.addEventListener("click",function(e){if(e.target===ov)close(false)})})}
 function twoTap(k,fn){if(S.pend===k){S.pend=null;clearTimeout(PT);fn();render();return}S.pend=k;render();clearTimeout(PT);PT=setTimeout(function(){S.pend=null;render()},4000)}
 function delBtn(c,id){return S.pend===c+id?'<button class="x cf" data-d="'+c+'" data-id="'+id+'">تأكيد الحذف؟</button>':'<button class="x" data-d="'+c+'" data-id="'+id+'" aria-label="حذف">🗑</button>'}
 function userMenu(id,role,restricted,level){
@@ -504,7 +504,7 @@ function fail(e){
 function loadChunkedFile(col,id,fn){function doLoad(){toast("⏳ جاري تحميل الملف...");db.collection(col).doc(id).collection("chunks").get().then(function(snap){var arr=[];snap.forEach(function(d){arr.push(d.data())});arr.sort(function(a,b){return a.i-b.i});var b64=arr.map(function(c){return c.d}).join("");var a=document.createElement("a");a.href=b64;a.download=fn||"ملف.pdf";document.body.appendChild(a);a.click();document.body.removeChild(a);toast("✅ تم التحميل")}).catch(function(e){toast("❌ فشل التحميل: "+(e.message||"خطأ"))})}if(auth.currentUser){doLoad()}else{toast("⏳ جاري التحقق...");var _unsub=auth.onAuthStateChanged(function(u){_unsub();if(u){doLoad()}else{toast("❌ يجب تسجيل الدخول أولاً")}})}}
 function loadChunkedLecture(id,fn){loadChunkedFile("lectures",id,fn)}
 function loadChunkedNote(id,fn){loadChunkedFile("notes",id,fn)}
-function logActivity(action,detail){if(!db||!MYUID)return;db.collection("activityLog").add({action:action,detail:detail||"",by:MYNAME||MYUID,role:REAL,ts:Date.now()}).catch(function(){})}
+function logActivity(action,detail){if(!db||!MYUID)return;db.collection("activityLog").add({action:action,detail:detail||"",by:MYNAME||MYUID,role:REAL,ts:Date.now()}).catch(function(e){console.warn("activityLog:",e.message)})}
 function timeAgo(ts){if(!ts)return"";var d=Date.now()-ts,m=Math.floor(d/60000),h=Math.floor(d/3600000),dd=Math.floor(d/86400000);if(m<1)return"الآن";if(m<60)return"منذ "+m+" دقيقة";if(h<24)return"منذ "+h+" ساعة";if(dd<30)return"منذ "+dd+" يوم";return new Date(ts).toLocaleDateString("ar",{day:"numeric",month:"short"})}
 function exportStudents(){
   if(!window.XLSX){toast("مكتبة Excel غير متوفرة");return}
@@ -533,7 +533,7 @@ function exportGroup(grpKey){
 var _lastSubmit={};function throttled(key,ms){var now=Date.now();if(_lastSubmit[key]&&now-_lastSubmit[key]<(ms||2000)){toast("انتظر قليلاً قبل الإرسال مرة أخرى");return true}_lastSubmit[key]=now;return false}
 function cleanupAndSignOut(){UNSUBS.forEach(function(f){try{f()}catch(e){}});UNSUBS=[];GLOBAL_UNSUBS.forEach(function(f){try{f()}catch(e){}});GLOBAL_UNSUBS=[];S.login=false;S.myReq=null;S.reqs=[];S.reps=[];S.allAdmins=[];S.students=[];S.adminPanel=false;S.semesterSettings=null;S.chatMsgs=[];S.chatApproval=null;S.chatReqs=[];S.complaints=[];S.actLog=[];S.attendance=[];S.grades=[];S.assignments=[];S.calendar=[];S.lectures=[];REPINFO={};REAL="student";MYNAME="";MYUID="";try{localStorage.removeItem("me");localStorage.removeItem("fl");localStorage.removeItem("curTab")}catch(e){}auth.signOut()}
 function add(col,o){if(!db)return;if(throttled("add_"+col))return;db.collection(col).add(o).then(function(){logActivity("add_"+col,o.name||o.title||o.course||"")}).catch(fail)}
-function del(col,id){if(!db)return;if(col==="notes"){var nd=(S.notes||[]).filter(function(x){return x.id===id})[0];db.collection("notes").doc(id).update({deleted:true,deletedBy:(S.view==="rep"?repLabel():MYNAME)||"",deletedAt:Date.now()}).then(function(){logActivity("delete_note",nd?nd.title:"")}).catch(fail);return}if(col==="adm"){if(id===MYUID){toast("لا يمكنك حذف نفسك!");return}var ad=(S.allAdmins||[]).filter(function(x){return x.id===id})[0];db.collection("admins").doc(id).delete().then(function(){toast("تم حذف المستخدم");logActivity("delete_admin",ad?ad.name:"")}).catch(fail);return}var item=S[col]?S[col].filter(function(x){return x.id===id})[0]:null;if(col==="lectures"&&item&&item.chunked){db.collection("lectures").doc(id).collection("chunks").get().then(function(snap){var b=db.batch();snap.forEach(function(d){b.delete(d.ref)});b.commit()}).catch(function(){})}db.collection(col==="rep"?"admins":col).doc(id).delete().then(function(){logActivity("delete_"+col,item?(item.name||item.title||item.course):"")}).catch(fail)}
+function del(col,id){if(!db)return;if(col==="notes"){var nd=(S.notes||[]).filter(function(x){return x.id===id})[0];db.collection("notes").doc(id).update({deleted:true,deletedBy:(S.view==="rep"?repLabel():MYNAME)||"",deletedAt:Date.now()}).then(function(){logActivity("delete_note",nd?nd.title:"")}).catch(fail);return}if(col==="adm"){if(id===MYUID){toast("لا يمكنك حذف نفسك!");return}var ad=(S.allAdmins||[]).filter(function(x){return x.id===id})[0];db.collection("admins").doc(id).delete().then(function(){toast("تم حذف المستخدم");logActivity("delete_admin",ad?ad.name:"")}).catch(fail);return}var item=S[col]?S[col].filter(function(x){return x.id===id})[0]:null;if(col==="lectures"&&item&&item.chunked){db.collection("lectures").doc(id).collection("chunks").get().then(function(snap){var b=db.batch();snap.forEach(function(d){b.delete(d.ref)});b.commit()}).catch(function(e){console.warn("delChunks:",e.message)})}db.collection(col==="rep"?"admins":col).doc(id).delete().then(function(){logActivity("delete_"+col,item?(item.name||item.title||item.course):"")}).catch(fail)}
 function save(col,id,o){if(!db)return;if(throttled("save_"+col+"_"+id))return;db.collection(col).doc(id).update(o).then(function(){S.edit=null;render()}).catch(fail)}
 function seedAll(){
   if(!db)return;
@@ -549,8 +549,8 @@ function setupRole(u,r,x){
   S.login=false;MYNAME=x&&x.name?String(x.name):"";
   saveFcmToken();
   syncGoalsFromFirestore();
-  if(u&&db){db.collection("students").doc(u.uid).get().then(function(d){if(d.exists&&d.data().darkMode){try{localStorage.setItem("darkMode",d.data().darkMode)}catch(e){}applyDarkMode();render()}}).catch(function(){})}
-  if(r==="rep"){REPINFO={stage:x.stage||"",grp:x.grp||"",dept:x.dept||"",name:x.name||"",shift:x.shift||ME.shift||""};MYNAME=REPINFO.name||repName();saveMe({fac:facOf(REPINFO.dept),dept:REPINFO.dept,stage:REPINFO.stage,grp:REPINFO.grp,shift:REPINFO.shift});if(REPINFO.dept)FL.dept=REPINFO.dept;if(REPINFO.stage)FL.stage=REPINFO.stage;if(REPINFO.shift)FL.shift=REPINFO.shift;if(REPINFO.grp)FL.grp=REPINFO.grp;try{localStorage.setItem("fl",JSON.stringify(FL))}catch(e){}if(!x.shift&&ME.shift&&db&&u){db.collection("admins").doc(u.uid).update({shift:ME.shift}).catch(function(){})}}
+  if(u&&db){db.collection("students").doc(u.uid).get().then(function(d){if(d.exists&&d.data().darkMode){try{localStorage.setItem("darkMode",d.data().darkMode)}catch(e){}applyDarkMode();render()}}).catch(function(e){console.warn("darkMode:",e.message)})}
+  if(r==="rep"){REPINFO={stage:x.stage||"",grp:x.grp||"",dept:x.dept||"",name:x.name||"",shift:x.shift||ME.shift||""};MYNAME=REPINFO.name||repName();saveMe({fac:facOf(REPINFO.dept),dept:REPINFO.dept,stage:REPINFO.stage,grp:REPINFO.grp,shift:REPINFO.shift});if(REPINFO.dept)FL.dept=REPINFO.dept;if(REPINFO.stage)FL.stage=REPINFO.stage;if(REPINFO.shift)FL.shift=REPINFO.shift;if(REPINFO.grp)FL.grp=REPINFO.grp;try{localStorage.setItem("fl",JSON.stringify(FL))}catch(e){}if(!x.shift&&ME.shift&&db&&u){db.collection("admins").doc(u.uid).update({shift:ME.shift}).catch(function(e){console.warn("repShift:",e.message)})}}
   if(r==="dev"||r==="head"||r==="prof"){
     UNSUBS.push(db.collection("students").onSnapshot(function(s){S.students=s.docs.map(function(d){var o=d.data();o.id=d.id;return o});render()},function(){S.students=[];render()}));
     UNSUBS.push(db.collection("attendance").orderBy("ts","desc").limit(200).onSnapshot(function(q){S.attendance=q.docs.map(function(z){var o=z.data();o.id=z.id;return o});render()},function(){S.attendance=[]}));
@@ -600,8 +600,8 @@ if(!window.firebase||!CF||CF.apiKey==="YOUR_API_KEY"){
       if(!reg)return;
       messaging.getToken({vapidKey:window.FCM_VAPID_KEY||"",serviceWorkerRegistration:reg}).then(function(tk){
         if(tk&&db)db.collection("fcmTokens").doc(MYUID).set({token:tk,ts:Date.now()},{merge:true});
-      }).catch(function(){});
-    }).catch(function(){});
+      }).catch(function(e){console.warn("fcmToken:",e.message)});
+    }).catch(function(e){console.warn("swReg:",e.message)});
   }
   if(messaging){messaging.onMessage(function(payload){
     var t=payload.notification?payload.notification.title:"تبليغ جديد";
@@ -619,7 +619,7 @@ if(!window.firebase||!CF||CF.apiKey==="YOUR_API_KEY"){
     if(!style){style=document.createElement("style");style.id="notifBannerStyle";style.textContent="@keyframes slideDown{from{transform:translateY(-100%)}to{transform:translateY(0)}}@keyframes slideUp{from{transform:translateY(0)}to{transform:translateY(-100%)}}";document.head.appendChild(style)}
     setTimeout(function(){if(div.parentNode){div.style.animation="slideUp .3s ease forwards";setTimeout(function(){div.remove()},300)}},6000);
   }
-  db.enablePersistence({synchronizeTabs:true}).catch(function(){});
+  db.enablePersistence({synchronizeTabs:true}).catch(function(e){console.warn("persistence:",e.message)});
   function _setupGlobalListeners(){
     GLOBAL_UNSUBS.forEach(function(f){try{f()}catch(e){}});GLOBAL_UNSUBS=[];
     ["courses","exams","notes"].forEach(function(c){GLOBAL_UNSUBS.push(db.collection(c).onSnapshot(function(s){S[c]=s.docs.map(function(d){var o=d.data();o.id=d.id;return o});if(c==="courses")S.loadedCourses=true;if(c==="exams"){S.loadedExams=true;}if(c==="notes")S.loadedNotes=true;if(c==="exams"||c==="notes")checkNew(c);render()},function(){}))});
@@ -1214,10 +1214,11 @@ function downloadExamSchedule(){
   var a=document.createElement("a");a.download="جدول_الامتحانات.png";a.href=cv.toDataURL("image/png");document.body.appendChild(a);a.click();document.body.removeChild(a);
   toast("✅ تم تنزيل جدول الامتحانات كصورة");
 }
+var _viewedNotes={};
 function countViews(){
   if(!db||!(REAL==="student"||REAL==="rep"))return;
   var r=readSet();
-  S.notes.filter(match).filter(function(n){return !n.deleted&&r.indexOf(n.id)<0&&n.uid!==MYUID}).forEach(function(n){db.collection("notes").doc(n.id).update({views:firebase.firestore.FieldValue.increment(1)}).catch(function(){})});
+  S.notes.filter(match).filter(function(n){return !n.deleted&&r.indexOf(n.id)<0&&n.uid!==MYUID&&!_viewedNotes[n.id]}).forEach(function(n){_viewedNotes[n.id]=true;db.collection("notes").doc(n.id).update({views:firebase.firestore.FieldValue.increment(1)}).catch(function(e){console.warn("views:",e.message)})});
 }
 function notesView(){
   if(!S.loadedNotes)return skeletonCards(3);
@@ -1981,7 +1982,7 @@ function aboutView(){
 function shareApp(){
   var url="https://husseinw95-eng.github.io/Engineer-App/";
   var txt="📱 تطبيق جامعتي - تطبيق الجامعة الذكي\n🎓 جامعة العين العراقية\n🔗 "+url;
-  if(navigator.share){navigator.share({title:"جامعتي",text:txt,url:url}).catch(function(){})}
+  if(navigator.share){navigator.share({title:"جامعتي",text:txt,url:url}).catch(function(e){console.warn("share:",e.message)})}
   else{try{navigator.clipboard.writeText(txt);toast("تم نسخ رابط التطبيق ✅")}catch(e){prompt("انسخ الرابط:",url)}}
 }
 function nearBanner(){
@@ -2672,7 +2673,7 @@ function loadGoalsData(){
 function saveGoalsData(gd){
   S._goalsData=gd;
   try{localStorage.setItem("goals_data",JSON.stringify(gd))}catch(x){}
-  if(db&&MYUID){db.collection("userGoals").doc(MYUID).set(gd,{merge:true}).catch(function(){})}
+  if(db&&MYUID){db.collection("userGoals").doc(MYUID).set(gd,{merge:true}).catch(function(e){console.warn("goals:",e.message)})}
 }
 function syncGoalsFromFirestore(){
   if(!db||!MYUID)return;
@@ -2684,7 +2685,7 @@ function syncGoalsFromFirestore(){
       try{localStorage.setItem("goals_data",JSON.stringify(merged))}catch(x){}
       if(S.tab==="goals")render();
     }
-  }).catch(function(){});
+  }).catch(function(e){console.warn("goalsLoad:",e.message)});
 }
 function goalsView(){
   var goalsData=loadGoalsData();
@@ -3269,7 +3270,7 @@ navEl.onclick=function(e){var b=e.target.closest("[data-nav]");if(b){
 // Splash screen dismiss
 setTimeout(function(){var sp=$("splash");if(sp){sp.style.opacity="0";setTimeout(function(){sp.remove()},600)}},1800);
 // Countdown auto-refresh every minute
-setInterval(function(){if(S.tab==="exams")render()},60000);
+setInterval(function(){if(S.tab==="exams"&&!document.hidden)render()},60000);
 
 // === Dark Mode Toggle ===
 function getDarkPref(){try{return localStorage.getItem("darkMode")||"light"}catch(e){return"light"}}
@@ -3293,7 +3294,7 @@ function toggleDarkMode(){
   render();
   var lbl=next==="dark"?"الوضع الليلي 🌙":"الوضع الفاتح ☀️";
   toast(lbl);
-  if(db&&auth&&auth.currentUser){db.collection("students").doc(auth.currentUser.uid).update({darkMode:next}).catch(function(){})}
+  if(db&&auth&&auth.currentUser){db.collection("students").doc(auth.currentUser.uid).update({darkMode:next}).catch(function(e){console.warn("darkSave:",e.message)})}
 }
 applyDarkMode();
 
